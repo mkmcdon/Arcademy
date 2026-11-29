@@ -745,7 +745,9 @@ function pickVoice(){
     // American English only: if no en-US voice exists, use any English voice except British ones.
     const en = v => /^en[-_]US/i.test(v.lang),
           anyEn = v => /^en/i.test(v.lang) && !/^en[-_]GB/i.test(v.lang) && !/\b(UK|British|England)\b/i.test(v.name);
-    VOICE = vs.find(v => en(v) && /natural|aria|jenny|samantha|google us/i.test(v.name))
+    // Preferred US voices, in order: Natural (Edge), Google US (Chrome), Samantha (Apple), Aria, Jenny.
+    const named = [/natural/i, /google us/i, /samantha/i, /aria/i, /jenny/i];
+    VOICE = named.map(re => vs.find(v => en(v) && re.test(v.name))).find(Boolean)
          || vs.find(en) || vs.find(anyEn) || vs.find(v => /^en/i.test(v.lang)) || null;
     LOCAL_VOICE = vs.find(v => v.localService && en(v) && /zira|aria|jenny|samantha|david|mark/i.test(v.name))
          || vs.find(v => v.localService && en(v)) || vs.find(v => v.localService && anyEn(v))
@@ -756,7 +758,7 @@ if('speechSynthesis' in window){ pickVoice(); try{ speechSynthesis.addEventListe
 function utter(text, rate, useLocal){
   if(!VOICE) pickVoice();   // voices can load late; never leave the browser to pick its own (maybe British) default
   const u = new SpeechSynthesisUtterance(text);
-  u.rate = rate || 0.88; u.pitch = 1.1; u.lang = 'en-US';
+  u.rate = rate || 0.95; u.pitch = 1.05; u.lang = 'en-US';   // a little slower than normal, a touch brighter
   const v = (useLocal || VOICE_FAILED) && LOCAL_VOICE ? LOCAL_VOICE : VOICE;
   if(v) u.voice = v;
   return u;
@@ -816,7 +818,7 @@ function speakNow(text, rate, onWord){
       };
       u.onstart = () => {
         started = true; clearTimeout(tm);
-        tm = setTimeout(fin, 3000 + text.length * 160 / (rate || 0.88));   // safety net if "finished" never arrives
+        tm = setTimeout(fin, 3000 + text.length * 160 / (rate || 0.95));   // safety net if "finished" never arrives
       };
       if(onWord) u.onboundary = e => { if(my === speakSeq && (!e.name || e.name === 'word')) onWord(e.charIndex); };
       u.onend = () => { LIVE_UTT.delete(u); if(u._dropped) return; if(started) fin(); else retry(); };
@@ -1029,7 +1031,7 @@ function startGame(g){
     $('nvOn').style.display = ''; $('nvOn').dataset.game = g; $('needVoice').classList.add('on'); return;
   }
   if(!gameOpen(g)){ say(lockedMessage(g)); return; }
-  token++; lastGame = g;
+  token++; lastGame = g; stopSpeech();   // a new level starts quietly: drop anything left from the screen before
   const rec = gameRec(g);
   R = {game:g, def, span:Math.max(def.minLevel, rec.level-1), round:0, total:P.settings.rounds,
        okRun:0, missRun:0, correct:0, maxSpan:0, results:[], locked:true,
@@ -2601,7 +2603,7 @@ function closeStory(){
   if(after) after();
 }
 function speakSentence(text, onWord){
-  return speakCore(text, P && P.settings.speed === 'slow' ? 0.76 : 0.86, onWord);
+  return speakCore(text, P && P.settings.speed === 'slow' ? 0.82 : 0.93, onWord);
 }
 async function readStory(){
   const my = ++storyTok;

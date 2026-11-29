@@ -43,8 +43,19 @@ const TOWNS = [   // name, icon, scene, variant (day | sunset | night | dawn)
   ['Red Moon Outpost', '🔴', 'mars', 'night'], ['Moonbeam Base', '🌙', 'moon', 'dawn']
 ];
 const plan = [
-  { lesson: 'Number pad practice', intro: 'No math yet! Just type the number you see on each rock, then press FIRE or Enter. Find the number keys and get comfortable.',
-    mix: [{ kind: 'number', min: 1, max: 99 }], rocks: 12, maxRocks: 1 },
+  /* Level 1 is a real 10-key lesson: a picture of the number pad with a see-through hand stays on
+     screen and shows which finger presses each key. The keys come in a few at a time (see `stages`):
+     home keys, thumb on 0, reach up, reach down, every key, then two-digit numbers. */
+  { lesson: 'Number pad training', tenKey: true,
+    intro: 'No math yet! Type the number on each rock with the number pad, then press Enter. Watch the hand picture on the right: it shows which finger presses each key. Try to look at the rock, not at your fingers.',
+    mix: [{ kind: 'number', min: 1, max: 99 }], rocks: 40, maxRocks: 1, stages: [
+      { at: 0, keys: '456', title: 'Home keys: 4, 5 and 6', say: 'Home keys. Pointer on 4, middle on 5, ring on 6.' },
+      { at: 6, keys: '0', home: true, title: 'Thumb on 0', say: 'Now the zero. Press it with your thumb.' },
+      { at: 11, keys: '789', home: true, title: 'Reach up: 7, 8 and 9', say: 'Reach up to 7, 8 and 9, then come back home.' },
+      { at: 18, keys: '123', home: true, title: 'Reach down: 1, 2 and 3', say: 'Reach down to 1, 2 and 3, then come back home.' },
+      { at: 25, keys: '0123456789', title: 'Every key!', say: 'Every key on the pad now.' },
+      { at: 32, two: true, title: 'Two-digit numbers', say: 'Two-digit numbers. Type both digits, then Enter.' }
+    ] },
   { lesson: 'Adding up to 10', intro: 'These rocks have adding puzzles. Add the two numbers and type the answer.',
     mix: [{ kind: 'add', maxSum: 10 }], rocks: 14, maxRocks: 2 },
   { lesson: 'Adding up to 18', intro: 'Bigger adding puzzles now, all the way up to 9 + 9.',
@@ -92,7 +103,7 @@ LEVELS[0].id = 'maplewood';
    Out past the Moon. Every fact is already learned, so these towns are about speed:
    the fall time drops from 10.5 s to 8 s (Number Valley ends at 9.5 s) and up to 5 rocks
    fall at once (Number Valley tops out at 3). Three drill towns rain plain numbers:
-   lots of them, fast, up to 7 at once, to practise finding the number keys.
+   lots of them, fast, up to 7 at once, to practice finding the number keys.
    `fall` and `maxRocks` are the town's normal values; the adaptive speed still applies.  */
 const ALL_T = TABLE_ORDER, EASY_T = [2, 5, 3, 4], HARD_T = [6, 7, 8, 9];
 const FRONTIER = [

@@ -20,10 +20,10 @@
 <!-- HOME: pick a game -->
 <section id="home" class="screen">
   <div class="homeHead">
-    <button class="who" id="whoBtn" aria-label="Change player"><div class="av" id="whoAv"></div><div class="pn" id="whoName"></div></button>
+    <button class="who" id="whoBtn" aria-label="Switch player"><div class="av" id="whoAv"></div><div class="whoTx"><div class="pn" id="whoName"></div><div class="sw">👥 Switch player</div></div></button>
     <div class="pill" aria-label="Stars collected">⭐ <span id="starCount">0</span></div>
   </div>
-  <div class="homeTitle">Pick a game</div>
+  <div class="homeTitle" id="homeTitle">Pick a game</div>
   <div class="cards" id="gameCards"></div>
   <button class="hold" id="holdBtn"><span>⚙︎ Hold for grown-ups</span></button>
 </section>
@@ -41,7 +41,7 @@
     <input class="field" id="edName" maxlength="20" autocomplete="off" placeholder="Name">
     <p class="muted" style="margin-top:14px">Picture</p>
     <div class="avatars" id="edAvatars"></div>
-    <p class="muted">Colour</p>
+    <p class="muted">Color</p>
     <div class="colors" id="edColors"></div>
     <div class="btnRow" style="margin-top:18px">
       <button class="btn primary" id="edSave">Save</button>
@@ -54,7 +54,7 @@
 <!-- GROWN-UPS PANEL -->
 <div class="modal" id="panel">
   <div class="sheet">
-    <div class="sheetHead"><h2>Grown-ups: <span id="gpName"></span></h2><button class="btn" id="closePanel">Close</button></div>
+    <div class="sheetHead"><button type="button" class="btn primary" id="closePanel" data-close-panel>✕ Close</button><h2>Grown-ups: <span id="gpName"></span></h2></div>
 
     <h3>Multiplication facts</h3>
     <p class="muted">Each square is one fact (3 × 7 and 7 × 3 count as one). Hover a square for details. "Knows it fast" means right 3 times in a row, each in under 4 seconds.</p>
@@ -86,7 +86,10 @@
       <button class="btn" id="loadBtn">Load a profile or save file…</button>
     </div>
     <p class="muted" id="backupMsg"></p>
-    <div class="btnRow" style="margin-top:22px"><button class="btn danger" id="resetBtn">Reset this player's progress</button></div>
+    <h3>Remove a player</h3>
+    <p class="muted">Reset keeps the player but erases their levels, stars and fact history. Delete removes the player completely. Download their profile first if you might want them back.</p>
+    <div class="btnRow"><button class="btn danger" id="resetBtn">Reset this player's progress</button><button class="btn danger" id="deletePlayerBtn">Delete this player</button></div>
+    <div class="btnRow" style="margin-top:22px"><button type="button" class="btn primary" id="closePanel2" data-close-panel>Close</button></div>
   </div>
 </div>
 
@@ -97,6 +100,7 @@
 <!-- Games: add a new game by adding its script here -->
 <script src="games/sky-shield/towns.js"></script>
 <script src="games/sky-shield/town-life.js"></script>
+<script src="games/sky-shield/ten-key.js"></script>
 <script src="games/sky-shield/sky-shield.js"></script>
 </body>
 </html>

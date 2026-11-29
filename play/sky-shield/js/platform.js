@@ -87,8 +87,11 @@ MG.sound = {
 let voice = null;
 function pickVoice(){
   try{
+    // American English voices first, so the story isn't read with a British accent
     const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
-    voice = vs.find(v => /natural|google us|samantha|aria|jenny/i.test(v.name)) || vs[0] || null;
+    const us = vs.filter(v => /^en[-_]US/i.test(v.lang));
+    voice = us.find(v => /natural|google us|samantha|aria|jenny/i.test(v.name)) || us[0]
+      || vs.find(v => /google us|samantha|aria|jenny/i.test(v.name)) || vs[0] || null;
   }catch(e){}
 }
 try{ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }catch(e){}
@@ -98,6 +101,7 @@ MG.say = (text, opts = {}) => new Promise(res => {
     if(!opts.queue) speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     if(voice) u.voice = voice;
+    u.lang = voice ? voice.lang : 'en-US';
     u.rate = opts.rate || 0.95; u.pitch = 1.05;
     let done = false; const fin = () => { if(!done){ done = true; res(); } };
     u.onend = fin; u.onerror = fin;
@@ -238,7 +242,7 @@ function openEditor(id){
 }
 function renderEditor(){
   $('edAvatars').innerHTML = AVATARS.map(a => `<button data-a="${a}" class="${a === editing.avatar ? 'on' : ''}">${a}</button>`).join('');
-  $('edColors').innerHTML = COLORS.map(c => `<button data-c="${c}" style="background:${c}" class="${c === editing.color ? 'on' : ''}" aria-label="colour"></button>`).join('');
+  $('edColors').innerHTML = COLORS.map(c => `<button data-c="${c}" style="background:${c}" class="${c === editing.color ? 'on' : ''}" aria-label="color"></button>`).join('');
 }
 function saveEditor(){
   const name = $('edName').value.trim() || 'Player';
@@ -256,7 +260,7 @@ function saveEditor(){
 /* ---------------- Home ---------------- */
 function renderHome(){
   if(!P) return;
-  $('whoAv').textContent = P.avatar; $('whoAv').style.background = P.color; $('whoName').textContent = P.name;
+  $('whoAv').textContent = P.avatar; $('whoAv').style.background = P.color; $('whoName').textContent = P.name; $('homeTitle').textContent = `Hi, ${P.name}! Pick a game`;
   $('starCount').textContent = Object.values(P.games).reduce((n, g) => n + (g.stars || 0), 0);
   const wrap = $('gameCards'); wrap.innerHTML = '';
   MG.games.forEach(g => {
@@ -347,6 +351,7 @@ function renderPanel(){
   $('setSound').checked = !!P.settings.sound;
   $('setVoice').checked = !!P.settings.voice;
   const rb = $('resetBtn'); rb.dataset.armed = ''; rb.textContent = "Reset this player's progress";
+  const db = $('deletePlayerBtn'); db.dataset.armed = ''; db.textContent = 'Delete this player';
 }
 function openPanel(){ if(!P) return; renderPanel(); $('panel').classList.add('on'); }
 MG.openPanel = openPanel;
@@ -522,16 +527,31 @@ document.addEventListener('DOMContentLoaded', () => {
   $('edSave').addEventListener('click', saveEditor);
   $('edName').addEventListener('keydown', e => { if(e.key === 'Enter') saveEditor(); });
   $('edCancel').addEventListener('click', () => $('editor').classList.remove('on'));
+  // deleting a player: tap once to arm, tap again to confirm
+  function deletePlayer(id){
+    store.deleted = store.deleted || {}; store.deleted[id] = Date.now();
+    store.players = store.players.filter(p => p.id !== id); P = null; MG.save();
+    $('editor').classList.remove('on'); $('panel').classList.remove('on'); toPlayers();
+  }
   $('edDelete').addEventListener('click', e => {
     const b = e.currentTarget;
     if(!b.dataset.armed){ b.dataset.armed = '1'; b.textContent = 'Tap again to delete this player and all their progress'; return; }
-    store.deleted = store.deleted || {}; store.deleted[editing.id] = Date.now();
-    store.players = store.players.filter(p => p.id !== editing.id); P = null; MG.save();
-    $('editor').classList.remove('on'); $('panel').classList.remove('on'); toPlayers();
+    deletePlayer(editing.id);
+  });
+  $('deletePlayerBtn').addEventListener('click', e => {
+    const b = e.currentTarget;
+    if(!b.dataset.armed){ b.dataset.armed = '1'; b.textContent = `Tap again to delete ${P.name} and all their progress`; return; }
+    deletePlayer(P.id);
   });
   $('whoBtn').addEventListener('click', toPlayers);
   holdToOpen($('holdBtn'), openPanel);
-  $('closePanel').addEventListener('click', () => { $('panel').classList.remove('on'); renderHome(); });
+  // the grown-ups panel closes from either Close button, the Escape key, or a tap outside it
+  const closePanel = () => { $('panel').classList.remove('on'); try{ renderHome(); }catch(e){ console.error(e); } };
+  // one listener on the whole panel (capture phase), so nothing inside can swallow the Close click
+  $('panel').addEventListener('click', e => {
+    if(e.target === e.currentTarget || e.target.closest('[data-close-panel]')){ e.preventDefault(); e.stopPropagation(); closePanel(); }
+  }, true);
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && $('panel').classList.contains('on') && !$('editor').classList.contains('on')) closePanel(); });
   $('editPlayer').addEventListener('click', () => openEditor(P.id));
   $('setSound').addEventListener('change', e => { P.settings.sound = e.target.checked; MG.save(); });
   $('setVoice').addEventListener('change', e => { P.settings.voice = e.target.checked; MG.save(); if(!e.target.checked) MG.hush(); });

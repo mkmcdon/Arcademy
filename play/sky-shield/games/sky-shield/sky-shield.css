@@ -68,6 +68,7 @@
 .ssTownCard.locked.demoLock{pointer-events:auto;cursor:pointer}
 .ssTownCard.next{border-color:#FFC94D;box-shadow:0 0 0 3px rgba(255,201,77,.25)}
 .ssTownCard.train{border-color:#6EE7A0}
+.ssTownCard.lesson{border-color:#FFC94D;border-style:dashed}
 .ssCountdown{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-size:110px;font-weight:900;color:#FFC94D;text-shadow:0 6px 20px rgba(0,0,0,.5);pointer-events:none}
 
 /* block tabs on the town map */
@@ -77,3 +78,48 @@
 .ssTab.locked{opacity:.5}
 .ssTeaser{margin-top:14px !important;background:rgba(255,255,255,.08);border:2px dashed rgba(255,255,255,.25);border-radius:16px;padding:10px 14px;font-size:17px !important}
 .ssTownCard.drill{border-color:#5FD3FF}
+
+/* number pad (10-key) picture with the see-through hand */
+.tenKey{display:flex;flex-direction:column;align-items:center;gap:4px;color:#fff}
+.tkSvg{display:block;width:100%;height:auto}
+.tkCase{fill:#101A36;stroke:#3E63A8;stroke-width:3}
+.tkKey{fill:#2B4A86;stroke:#4C72B8;stroke-width:2;cursor:pointer;transition:fill .12s}
+.tkKey.tkDim{fill:#1E3260;stroke:#2F4A80}
+.tkKey.tkTarget{fill:#FFC94D;stroke:#FFF1C2;stroke-width:3;filter:drop-shadow(0 0 8px rgba(255,201,77,.9))}
+.tkKey.tkHit{fill:#7CF3B4}
+.tkKey.tkWrong{fill:#FF8A6B}
+.tkBump{fill:rgba(255,255,255,.55);pointer-events:none}
+.tkHand{opacity:.62;pointer-events:none}
+.tkSkin{fill:#F2BE96;stroke:#6B3E26;stroke-width:3;transition:fill .15s}
+.tkSkin.tkWeb{stroke:none}
+.tkEdge{fill:none;stroke:#6B3E26;stroke-width:3}
+.tkSkin.tkActive{fill:#FFD23F;stroke:#FFF6C8;stroke-width:4}
+.tkNail{fill:#FFE9DC;stroke:#B07A5A;stroke-width:1.5}
+.tkNail.tkActive{fill:#FFF6C8}
+.tkLabels{pointer-events:none}
+.tkLbl{fill:#fff;font:900 28px Nunito,sans-serif;text-anchor:middle;paint-order:stroke;stroke:rgba(10,18,40,.55);stroke-width:3px}
+.tkLbl.small{font-size:17px}
+.tkLbl.tkDim{fill:#8FA2C8;font-size:20px}
+.tkTitle{font-weight:900;font-size:15px;color:#FFC94D;text-align:center;line-height:1.2}
+.tkCap{font-weight:800;font-size:16px;min-height:22px;text-align:center;color:#E8ECF5}
+.tkCap b{display:inline-block;min-width:26px;padding:0 7px;margin-left:4px;border-radius:7px;background:#FFC94D;color:#2A2140}
+
+/* on the field during the number pad town (right side, like a real keyboard) */
+.ssTen{position:absolute;right:12px;bottom:12px;width:max(140px,min(19vw,240px,calc((100vh - 210px) * .55)));padding:8px 8px 6px;border-radius:18px;
+  background:rgba(10,18,40,.55);border:2px solid rgba(255,255,255,.16);display:none;z-index:5}
+.ssTen.on{display:flex}
+@media (max-width:560px), (max-height:480px){ .ssTen.on{display:none} }
+
+/* the lesson card */
+.ssTutCard{max-width:780px}
+.ssTut{display:flex;gap:22px;align-items:center;text-align:left}
+.ssTut.noPad{flex-direction:column;text-align:center;gap:0}
+.ssTutPad{flex:none;width:min(240px,38vw)}
+.ssTutText{flex:1;min-width:0}
+.ssTutKeys{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ssTutKeys span{min-width:46px;height:46px;padding:0 10px;border-radius:12px;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.2);
+  display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px}
+.ssTutKeys span.now{background:#FFC94D;color:#2A2140;border-color:#FFF1C2;transform:scale(1.08)}
+.ssTutKeys span.ok{background:#2E9E62;border-color:#7CF3B4}
+.ssTutHint{min-height:22px}
+@media (max-width:620px){ .ssTut{flex-direction:column;text-align:center} .ssTutKeys{justify-content:center} .ssTutPad{width:min(220px,60vw)} }

@@ -30,6 +30,9 @@ input{font-family:inherit}
 .who{display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--cardEdge);border-radius:999px;padding:5px 18px 5px 5px}
 .who .av{width:48px;height:48px;font-size:30px}
 .who .pn{font-weight:900;font-size:19px;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.whoTx{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
+.who .sw{font-size:14px;font-weight:800;color:var(--accent)}
+.who:hover{border-color:var(--accent)}
 .pill{display:flex;align-items:center;gap:8px;background:var(--card);border:2px solid var(--cardEdge);border-radius:999px;padding:9px 16px;font-weight:900;font-size:20px}
 .homeTitle{font-weight:900;font-size:28px;margin:14px 0 4px;color:var(--accent)}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;width:100%;max-width:900px;margin-top:14px}
@@ -52,9 +55,10 @@ input{font-family:inherit}
 .modal{position:fixed;inset:0;background:rgba(5,10,25,.65);display:none;align-items:flex-start;justify-content:center;z-index:50;overflow:auto;padding:24px 12px}
 .modal.on{display:flex}
 .sheet{background:var(--panel);color:var(--panelInk);border-radius:22px;width:100%;max-width:760px;padding:22px 22px 26px;user-select:text;-webkit-user-select:text}
-.sheet h2{margin:0 0 6px;font-size:24px} .sheet h3{margin:22px 0 8px;font-size:18px}
+.sheet h2{margin:0 0 6px;font-size:24px} .sheetHead h2{margin:0} .sheet h3{margin:22px 0 8px;font-size:18px}
 .sheet p{margin:6px 0;line-height:1.45} .sheet .muted{color:#66738C;font-size:14px}
-.sheetHead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sheetHead{display:flex;justify-content:flex-start;align-items:center;gap:10px;position:sticky;top:-24px;z-index:5;background:var(--panel);padding:10px 0;margin-top:-10px;user-select:none;-webkit-user-select:none}
+.sheetHead .btn{position:relative;z-index:6;flex:none}
 .btn{background:#E9EEF8;color:var(--panelInk);border-radius:12px;padding:10px 16px;font-weight:800;font-size:15px}
 .btn.primary{background:#2E6BE6;color:#fff} .btn.danger{background:#FCE3DD;color:#8A2E1A}
 .btnRow{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
