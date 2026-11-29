@@ -96,6 +96,16 @@ h2 { font-size: clamp(2rem, 3.5vw, 2.7rem); }
 .footer { background: var(--navy-950); color: #8ea2ae; font-size: .85rem; border-top: 1px solid rgba(255,255,255,.06); }
 .footer-row { display: flex; justify-content: space-between; padding: 20px 0; }
 .footer a { text-decoration: none; }
+.footer-links { display: flex; gap: 20px; }
+
+/* Policy page */
+.policy .container { max-width: 760px; }
+.policy h1 { font-size: clamp(2rem, 4vw, 2.8rem); }
+.policy h2 { font-size: 1.35rem; margin: 34px 0 8px; }
+.policy p, .policy li { color: #33424c; }
+.policy ul { padding-left: 20px; }
+.policy a { color: #168fa9; }
+.updated { color: var(--muted); font-size: .9rem; margin-top: 10px; }
 
 @media (max-width: 860px) {
   .hero-grid, .game { grid-template-columns: 1fr; gap: 28px; }
