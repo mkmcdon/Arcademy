@@ -1,0 +1,90 @@
+/* MathGames platform styles: hub screens, player cards, grown-ups panel.
+   Each game adds its own styles in its folder. */
+:root{
+  --bg:#0F1B33; --bg2:#18284A; --ink:#F3F6FF; --soft:#A9B6D3; --card:#1F3159; --cardEdge:#2C4374;
+  --accent:#FFC94D; --accent2:#5FD3FF; --good:#6EE7A0; --warn:#FF8A6B; --panel:#FFFFFF; --panelInk:#22304A;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(ellipse at top,#22386A 0%,var(--bg) 60%) fixed;background-color:var(--bg);color:var(--ink);
+  font-family:Nunito,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation;overflow-x:hidden}
+button{font-family:inherit;color:inherit;cursor:pointer;border:none;background:none}
+input{font-family:inherit}
+.screen{display:none;min-height:100vh;flex-direction:column;align-items:center;padding:18px 16px 70px}
+.screen.on{display:flex}
+
+/* ---------- Player select ---------- */
+.splashTitle{font-weight:900;font-size:clamp(32px,6vw,56px);color:var(--accent);margin:5vh 0 4px;text-align:center;letter-spacing:.5px}
+.splashSub{font-size:20px;color:var(--soft);margin-bottom:4vh;font-weight:800}
+.players{display:flex;flex-wrap:wrap;gap:22px;justify-content:center;max-width:960px}
+.pcard{width:170px;padding:20px 10px 16px;border-radius:28px;background:var(--card);border:2px solid var(--cardEdge);
+  display:flex;flex-direction:column;align-items:center;gap:8px;transition:transform .15s}
+.pcard:hover{transform:translateY(-3px)} .pcard:active{transform:scale(.96)}
+.av{border-radius:50%;display:flex;align-items:center;justify-content:center}
+.pcard .av{width:104px;height:104px;font-size:60px}
+.pcard .pn{font-weight:900;font-size:20px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcard.add .av{background:#2A3F6C;color:var(--soft);font-size:54px}
+
+/* ---------- Home ---------- */
+.homeHead{width:100%;max-width:900px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.who{display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--cardEdge);border-radius:999px;padding:5px 18px 5px 5px}
+.who .av{width:48px;height:48px;font-size:30px}
+.who .pn{font-weight:900;font-size:19px;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{display:flex;align-items:center;gap:8px;background:var(--card);border:2px solid var(--cardEdge);border-radius:999px;padding:9px 16px;font-weight:900;font-size:20px}
+.homeTitle{font-weight:900;font-size:28px;margin:14px 0 4px;color:var(--accent)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;width:100%;max-width:900px;margin-top:14px}
+.gcard{background:linear-gradient(160deg,#2B4A86,#1F3159);border:2px solid var(--cardEdge);border-radius:26px;padding:24px 18px 20px;
+  display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;transition:transform .15s}
+.gcard:hover{transform:translateY(-3px)} .gcard:active{transform:scale(.97)}
+.gcard .pic{font-size:70px;line-height:1.1}
+.gcard .nm{font-weight:900;font-size:24px}
+.gcard .sk{font-size:15px;color:var(--soft);font-weight:700}
+.gcard .pr{font-size:15px;color:var(--accent);font-weight:800}
+.gcard.soon{opacity:.45;pointer-events:none}
+.hold{position:fixed;right:14px;bottom:12px;font-size:13px;color:var(--soft);padding:10px 14px;border-radius:14px;
+  background:rgba(255,255,255,.08);overflow:hidden;z-index:5}
+.hold::before{content:"";position:absolute;inset:0;background:var(--accent2);opacity:.35;transform:scaleX(0);transform-origin:left}
+.hold.holding::before{transform:scaleX(1);transition:transform 1.3s linear}
+.hold span{position:relative}
+.iconBtn{font-size:26px;width:52px;height:52px;border-radius:16px;background:var(--card);border:2px solid var(--cardEdge)}
+
+/* ---------- Modals (player editor, grown-ups) ---------- */
+.modal{position:fixed;inset:0;background:rgba(5,10,25,.65);display:none;align-items:flex-start;justify-content:center;z-index:50;overflow:auto;padding:24px 12px}
+.modal.on{display:flex}
+.sheet{background:var(--panel);color:var(--panelInk);border-radius:22px;width:100%;max-width:760px;padding:22px 22px 26px;user-select:text;-webkit-user-select:text}
+.sheet h2{margin:0 0 6px;font-size:24px} .sheet h3{margin:22px 0 8px;font-size:18px}
+.sheet p{margin:6px 0;line-height:1.45} .sheet .muted{color:#66738C;font-size:14px}
+.sheetHead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.btn{background:#E9EEF8;color:var(--panelInk);border-radius:12px;padding:10px 16px;font-weight:800;font-size:15px}
+.btn.primary{background:#2E6BE6;color:#fff} .btn.danger{background:#FCE3DD;color:#8A2E1A}
+.btnRow{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.field{width:100%;font-size:20px;padding:10px 14px;border-radius:12px;border:2px solid #CCD6EA}
+.avatars{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.avatars button{width:52px;height:52px;border-radius:14px;font-size:30px;background:#EEF2FA}
+.avatars button.on{outline:3px solid #2E6BE6}
+.colors{display:flex;gap:8px;margin:6px 0 4px}
+.colors button{width:38px;height:38px;border-radius:50%}
+.colors button.on{outline:3px solid #22304A;outline-offset:2px}
+.toggle{display:flex;align-items:center;gap:10px;margin:8px 0;font-weight:700}
+.toggle input{width:22px;height:22px}
+
+/* facts grid in the grown-ups panel */
+.factGrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;max-width:520px;font-size:13px;font-weight:800}
+.factGrid div{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:6px;background:#EEF2FA;color:#22304A}
+.factGrid .hd{background:none;color:#66738C}
+.factGrid .s0{background:#EEF2FA;color:#9AA5BB}
+.factGrid .s1{background:#FFD1C4} .factGrid .s2{background:#FFE9A8} .factGrid .s3{background:#C9F0D6} .factGrid .s4{background:#6FD39A}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;margin-top:8px;color:#46526A}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px}
+table.simple{border-collapse:collapse;font-size:14px;width:100%}
+table.simple th,table.simple td{text-align:left;padding:6px 8px;border-bottom:1px solid #E3E8F2}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips span{background:#FFF1EC;color:#8A2E1A;border-radius:999px;padding:5px 12px;font-weight:800;font-size:15px}
+
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+
+/* little message at the bottom (e.g. after loading a player) */
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,30px);opacity:0;transition:all .3s;background:#FFFFFF;color:#22304A;
+  padding:12px 18px;border-radius:14px;font-weight:800;max-width:min(560px,92vw);box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:80;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast.bad{background:#FCE3DD;color:#8A2E1A}

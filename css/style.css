@@ -40,6 +40,10 @@ h1, h2, h3 { margin: 0; line-height: 1.1; font-family: Nunito, Inter, sans-serif
 .button:hover { transform: translateY(-2px); }
 .button.primary { background: var(--sun); color: #1d1503; box-shadow: 0 8px 22px rgba(255, 194, 75, .3); }
 .button.ghost { color: white; border: 1px solid rgba(255,255,255,.25); }
+.button.outline { color: var(--ink); border: 1.5px solid var(--line); background: white; }
+.button.outline:hover { border-color: #168fa9; }
+.note { margin: 10px 0 0 !important; font-size: .85rem; color: var(--muted); }
+.game-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .button.small { min-height: 42px; padding: 0 18px; font-size: .92rem; }
 
 /* Hero */

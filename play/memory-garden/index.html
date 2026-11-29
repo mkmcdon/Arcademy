@@ -1,0 +1,3239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory Garden</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F4EFE6; --ink:#2E3A45; --soft:#7B8794; --card:#FFFFFF;
+  --tile:#DCE6EE; --tileEdge:#C3D3DF; --lit:#FFD66B; --tap:#9CC3E0;
+  --good:#6DBE8C; --accent:#4F7FA3; --garden:#DDEBD8; --gardenEdge:#C2DAB9;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,sans-serif;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button{font-family:inherit;color:inherit;cursor:pointer;border:none;background:none}
+.screen{display:none;min-height:100vh;flex-direction:column;align-items:center;padding:18px 16px 28px}
+.screen.on{display:flex}
+
+/* ---------- Player select ---------- */
+.splashTitle{font-weight:900;font-size:clamp(30px,5vw,48px);color:var(--accent);margin:4vh 0 6px}
+.splashSub{font-size:46px;margin-bottom:3vh}
+.players{display:flex;flex-wrap:wrap;gap:22px;justify-content:center;max-width:960px}
+.pcard{width:170px;padding:20px 10px 16px;border-radius:30px;background:var(--card);display:flex;flex-direction:column;align-items:center;gap:8px;
+  box-shadow:0 4px 0 rgba(0,0,0,.07);transition:transform .15s}
+.pcard:active{transform:scale(.96)}
+.pcard .av{width:110px;height:110px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:64px}
+.pcard .pn{font-weight:800;font-size:20px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcard .ps{font-size:16px;color:var(--soft);font-weight:800}
+.pcard.add .av{background:#EDE7DC;color:var(--soft);font-size:56px}
+
+/* ---------- Home ---------- */
+.homeHead{width:100%;max-width:900px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.who{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:999px;padding:6px 18px 6px 6px;box-shadow:0 2px 0 rgba(0,0,0,.06)}
+.who .av{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px}
+.who .pn{font-weight:800;font-size:19px;max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jar{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:999px;padding:10px 18px;
+  font-weight:900;font-size:24px;box-shadow:0 2px 0 rgba(0,0,0,.06)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px;width:100%;max-width:900px;margin-top:16px}
+.gcard{background:var(--card);border-radius:28px;padding:26px 16px 20px;display:flex;flex-direction:column;align-items:center;gap:10px;
+  box-shadow:0 4px 0 rgba(0,0,0,.07);transition:transform .15s}
+.gcard:active{transform:scale(.97)}
+.gcard .pic{font-size:72px;line-height:1.1}
+.gcard .nm{font-weight:800;font-size:20px}
+.lvl{display:flex;gap:6px}
+.lvl i{width:12px;height:12px;border-radius:50%;background:var(--tile)}
+.lvl i.f{background:var(--lit)}
+.hold{position:fixed;right:14px;bottom:12px;font-size:13px;color:var(--soft);padding:10px 14px;border-radius:14px;
+  background:rgba(255,255,255,.6);overflow:hidden}
+.hold::before{content:"";position:absolute;inset:0;background:var(--tap);opacity:.5;transform:scaleX(0);transform-origin:left}
+.hold.holding::before{transform:scaleX(1);transition:transform 1.3s linear}
+.hold span{position:relative}
+
+/* ---------- Play ---------- */
+.bar{width:100%;max-width:760px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.iconBtn{font-size:30px;width:58px;height:58px;border-radius:18px;background:var(--card);box-shadow:0 3px 0 rgba(0,0,0,.07)}
+.dots{display:flex;gap:7px;flex-wrap:wrap;justify-content:center}
+.dots i{width:14px;height:14px;border-radius:50%;background:#E4DDD0}
+.dots i.ok{background:var(--good)} .dots i.try{background:var(--tap)} .dots i.now{outline:3px solid var(--accent);outline-offset:2px}
+.status{min-width:96px;height:58px;border-radius:18px;background:var(--card);display:flex;align-items:center;justify-content:center;gap:6px;
+  font-size:30px;box-shadow:0 3px 0 rgba(0,0,0,.07);transition:background .3s}
+.status small{font-size:14px;font-weight:800;color:var(--soft)}
+.status.turn{background:#E6F3EA}
+.slots{display:flex;gap:10px;margin:22px 0 14px;min-height:56px;flex-wrap:wrap;justify-content:center}
+.slot{width:52px;height:52px;border-radius:50%;border:3px dashed var(--tileEdge);display:flex;align-items:center;justify-content:center;font-size:30px;transition:all .2s}
+.slot.f{border:3px solid var(--good);background:#fff}
+.board{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%}
+.grid{display:grid;gap:14px;width:min(88vw,58vh,560px);aspect-ratio:1}
+.tile{border-radius:22px;background:var(--tile);box-shadow:inset 0 -6px 0 var(--tileEdge);transition:background .12s, box-shadow .12s, transform .12s}
+.garden .tile{background:var(--garden);box-shadow:inset 0 -6px 0 var(--gardenEdge)}
+.tile.lit{background:var(--lit)!important;box-shadow:0 0 0 6px rgba(255,214,107,.45),0 0 34px 8px rgba(255,214,107,.7)!important;transform:scale(1.04)}
+.tile.tap{background:var(--tap)!important;transform:scale(.96)}
+.tile .bug{font-size:min(10vw,6vh);opacity:0;transition:opacity .12s}
+.tile.lit .bug{opacity:1}
+.stage{width:min(62vw,40vh,340px);aspect-ratio:1;border-radius:36px;background:var(--card);display:flex;align-items:center;justify-content:center;
+  font-size:min(34vw,22vh,190px);box-shadow:0 5px 0 rgba(0,0,0,.07)}
+.stage .a{animation:pop .35s ease-out}
+.choices{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;width:min(92vw,560px)}
+.choice{aspect-ratio:1;border-radius:24px;background:var(--card);font-size:min(13vw,62px);box-shadow:0 4px 0 rgba(0,0,0,.07);transition:transform .12s,opacity .2s}
+.choice:active{transform:scale(.94)}
+.choice.used{opacity:.25}
+.choice.hint{box-shadow:0 0 0 5px var(--lit)}
+.pop{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);font-size:120px;pointer-events:none;animation:rise 1.1s ease-out forwards}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes rise{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-90%) scale(1)}}
+
+/* ---------- Done ---------- */
+.doneBox{margin:auto;display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center}
+.bigStars{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:520px;font-size:48px}
+.bigStars span{animation:pop .4s ease-out backwards}
+.doneBtns{display:flex;gap:18px}
+.doneWorld{display:flex;align-items:center;gap:14px;min-height:20px;font-size:44px}
+.doneWorld .spend{font-weight:900;font-size:34px;background:var(--card);border-radius:999px;padding:6px 18px;box-shadow:0 2px 0 rgba(0,0,0,.06);animation:pop .5s ease-out backwards}
+
+/* ---------- My world ---------- */
+.worldBanner{width:100%;max-width:900px;margin-top:12px;border-radius:28px;background:#CFE5C6;box-shadow:inset 0 -6px 0 #A6CC97,0 4px 0 rgba(0,0,0,.05);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 22px 20px;transition:transform .15s}
+.worldBanner.ocean{background:#BFE3F2;box-shadow:inset 0 -6px 0 #8CC6E0,0 4px 0 rgba(0,0,0,.05)}
+.worldBanner.space{background:#D9D6EE;box-shadow:inset 0 -6px 0 #B5AFDB,0 4px 0 rgba(0,0,0,.05)}
+.worldBanner:active{transform:scale(.98)}
+.wbThings{font-size:min(10vw,52px);letter-spacing:4px;white-space:nowrap;overflow:hidden;min-width:0}
+.spendPill{display:flex;align-items:center;gap:8px;font-weight:900;font-size:min(7vw,30px);background:rgba(255,255,255,.75);border-radius:999px;padding:8px 18px;flex-shrink:0}
+#world{padding:12px 12px 10px;height:100vh;height:100dvh;min-height:0}
+#world .homeHead{margin-bottom:8px}
+.scene{position:relative;flex:1;width:100%;max-width:1000px;min-height:240px;border-radius:28px;overflow:hidden;touch-action:none}
+.scene.garden{background:linear-gradient(#CFE8F5 0,#E3F1F7 34%,#B9DDA2 34%,#93C77C 100%)}
+.scene.ocean{background:linear-gradient(#CDEBF7 0,#CDEBF7 7%,#7CC4E3 7%,#3F8DBE 82%,#E8D7A5 82%)}
+.scene.space{background:radial-gradient(circle at 12% 20%,#fff 0 1.5px,transparent 2px),radial-gradient(circle at 70% 12%,#fff 0 1px,transparent 1.5px),
+  radial-gradient(circle at 40% 60%,#fff 0 1px,transparent 1.5px),radial-gradient(circle at 85% 70%,#fff 0 1.5px,transparent 2px),
+  radial-gradient(circle at 25% 85%,#fff 0 1px,transparent 1.5px),linear-gradient(#20264A,#363F73)}
+.wItem{position:absolute;transform:translate(-50%,-85%);line-height:1;cursor:grab;touch-action:none;font-size:clamp(40px,7vw,64px)}
+.wItem.drag{cursor:grabbing;filter:drop-shadow(0 8px 6px rgba(0,0,0,.25));z-index:999!important}
+.wItem.drag .wEmo{transform:scale(1.15)}
+.wWalk{display:inline-block;transition:transform 2.2s ease-in-out}
+.wEmo{display:inline-block;transition:transform .15s}
+.wEmo.hop{animation:hop .5s ease-out}
+.wEmo.spin{animation:spin .7s ease-in-out}
+.wEmo.wiggle{animation:wiggle .6s ease-in-out}
+.wEmo.new{animation:grow .6s ease-out}
+.sparkle{position:absolute;pointer-events:none;font-size:32px;animation:rise 1s ease-out forwards;z-index:1000}
+.basket{position:absolute;right:10px;bottom:10px;width:74px;height:74px;border-radius:50%;background:rgba(255,255,255,.75);display:flex;
+  align-items:center;justify-content:center;font-size:40px;z-index:998;transition:transform .15s,background .15s}
+.basket.over{transform:scale(1.25);background:#FFF3C4}
+.tray{display:flex;gap:10px;overflow-x:auto;width:100%;max-width:1000px;padding:10px 2px 4px;scrollbar-width:thin}
+.tItem{flex:0 0 auto;width:84px;border-radius:20px;background:var(--card);box-shadow:0 3px 0 rgba(0,0,0,.07);display:flex;flex-direction:column;
+  align-items:center;gap:2px;padding:8px 4px 6px;transition:opacity .2s,transform .12s}
+.tItem:active{transform:scale(.94)}
+.tItem .te{font-size:42px;line-height:1.1}
+.tItem .tc{min-height:14px}
+.tItem.cant{opacity:.4}
+.tItem.cant .te{filter:grayscale(.7)}
+.tItem.shake{animation:shake .4s}
+.pickWorld{position:fixed;inset:0;background:rgba(46,58,69,.45);display:none;align-items:center;justify-content:center;z-index:6;padding:16px}
+.pickWorld.on{display:flex}
+.pickRow{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;max-width:900px}
+.wCard{width:min(42vw,220px);aspect-ratio:1;border-radius:32px;font-size:min(16vw,84px);display:flex;align-items:center;justify-content:center;
+  box-shadow:0 5px 0 rgba(0,0,0,.12);transition:transform .15s}
+.wCard:active{transform:scale(.95)}
+.wCard.on{outline:6px solid var(--lit)}
+.wCard{position:relative}
+.scene{isolation:isolate}
+.wCard.locked{filter:grayscale(.8);opacity:.6}
+.wCard .lock,.gcard .lock{position:absolute;right:10px;bottom:8px;font-size:28px}
+/* ---------- Journey: groups, lanterns, Pip, areas, story ---------- */
+.wPill{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.jar#wallet{gap:14px}
+.gHead{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:34px;margin:10px 0 -6px 6px}
+.gHead.locked{filter:grayscale(1);opacity:.5}
+.gcard{position:relative}
+.gcard .rw{position:absolute;top:12px;right:16px;font-size:24px}
+.gcard.locked{opacity:.5}
+.gcard.locked .pic{filter:grayscale(1)}
+.gcard.glow{box-shadow:0 0 0 4px #FFD84A,0 0 22px rgba(255,216,74,.55),0 4px 0 rgba(0,0,0,.07)}
+.gcard.glow::after{content:"✨";position:absolute;top:10px;left:14px;font-size:24px}
+.gcard.nudge{animation:nudge 2.6s ease-in-out infinite}
+@keyframes nudge{0%,100%{box-shadow:0 0 0 3px #FFE97A,0 4px 0 rgba(0,0,0,.07)}50%{box-shadow:0 0 0 7px #FFE97A,0 0 26px #FFD84A}}
+.lans{display:flex;gap:4px;font-size:24px;min-height:30px}
+.lans span{filter:grayscale(1);opacity:.28}
+.lans span.on{filter:none;opacity:1}
+.lans span.almost{filter:none;opacity:.75;animation:breathe 2.4s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+@keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+.pipRow{width:100%;max-width:900px;display:flex;align-items:center;gap:12px;margin-top:12px;text-align:left}
+.pipRow .pip{width:70px;height:70px;flex:none}
+.pipSay{background:var(--card);border-radius:22px;padding:12px 18px;font-weight:800;font-size:19px;box-shadow:0 2px 0 rgba(0,0,0,.06);
+  font-family:Andika,Nunito,sans-serif;line-height:1.35}
+.wbIcon{font-size:min(10vw,52px)}
+#homeThings{display:flex;align-items:center;gap:14px;min-width:0}
+.goalBox{display:flex;align-items:center;gap:10px;font-weight:900;font-size:20px;min-width:0}
+.goalBox .gE{font-size:min(10vw,48px)}
+.gBar{width:min(30vw,180px);height:16px;border-radius:999px;background:rgba(255,255,255,.7);overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.12)}
+.gBar i{display:block;height:100%;background:#FFD84A;border-radius:999px;transition:width .4s}
+.areaTabs{display:flex;gap:8px;justify-content:center;width:100%;max-width:1000px;margin-bottom:8px}
+.aTab{width:52px;height:52px;border-radius:50%;background:var(--card);font-size:28px;box-shadow:0 3px 0 rgba(0,0,0,.07);position:relative}
+.aTab.on{outline:4px solid var(--accent);outline-offset:1px}
+.aTab.locked{opacity:.45;font-size:22px}
+.aTab.done::after{content:"✓";position:absolute;right:-4px;bottom:-4px;width:20px;height:20px;border-radius:50%;background:var(--good);color:#fff;
+  font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.wSpot{position:absolute;transform:translate(-50%,-85%);line-height:1;font-size:clamp(40px,7vw,64px);padding:0}
+.wSpot .wEmo{filter:grayscale(1) brightness(0);opacity:.2}
+.scene.dk .wSpot .wEmo{filter:grayscale(1) brightness(0) invert(1);opacity:.3}
+.wSpot.can .wEmo{opacity:.38;animation:breathe 2.6s ease-in-out infinite}
+.scene.dk .wSpot.can .wEmo{opacity:.5}
+.wSpot.goal{outline:3px dashed #FFD84A;outline-offset:4px;border-radius:50%}
+.wSpot .cost{position:absolute;left:50%;top:100%;transform:translate(-50%,2px);font-size:13px;font-weight:900;background:rgba(255,255,255,.9);
+  border-radius:999px;padding:2px 7px;white-space:nowrap;color:var(--ink)}
+.scene.alive .wItem:not([data-pet]) .wEmo:not(.hop):not(.spin):not(.wiggle):not(.new){animation:sway 4s ease-in-out infinite;transform-origin:50% 100%}
+.tItem.got{opacity:.65}
+.tItem.can{box-shadow:0 0 0 3px #FFE97A,0 3px 0 rgba(0,0,0,.07)}
+.tItem.goal{outline:3px dashed #FFD84A;outline-offset:1px}
+.tItem .tc{font-size:13px;font-weight:900;letter-spacing:0}
+.tGoal{flex:0 0 auto;display:flex;align-items:center;background:var(--card);border-radius:20px;padding:6px 14px;box-shadow:0 3px 0 rgba(0,0,0,.07)}
+.tGoal .gBar{width:90px;background:#EEE9DF}
+.story,.storyBook{position:fixed;inset:0;background:rgba(46,58,69,.55);display:none;align-items:center;justify-content:center;z-index:7;padding:16px}
+.story.on,.storyBook.on{display:flex}
+.storyBox{background:var(--card);border-radius:32px;max-width:720px;width:100%;max-height:100%;overflow:auto;padding:20px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
+.storyPic{width:100%;border-radius:24px;min-height:min(30vh,190px);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;
+  font-size:min(10vw,54px);padding:12px}
+.storyPic .sPip svg{width:min(20vw,96px);height:min(20vw,96px);display:block}
+.storyText{font-family:Andika,Nunito,sans-serif;font-size:clamp(22px,3.6vw,30px);line-height:1.55;margin:0;color:var(--ink)}
+.sw{border-radius:8px;padding:0 2px;transition:background .12s}
+.sw.lit{background:#FFF6D2}
+.sw.on{background:#FFD84A}
+.storyBtns{display:flex;gap:18px}
+/* "What opens next" card */
+.pathBox{max-width:600px;gap:12px}
+.pathHead{display:flex;align-items:center;justify-content:center;gap:10px;font-size:min(12vw,56px)}
+.pathHead .pip{width:72px;height:72px}
+.pathRows{display:flex;flex-direction:column;gap:10px;width:100%}
+.pathRow{display:flex;align-items:center;gap:12px;width:100%;background:#F7F3EA;border-radius:20px;padding:10px 14px;text-align:left;
+  font-weight:900;font-size:20px;color:var(--ink);font-family:Andika,Nunito,sans-serif}
+.pathRow.ok{background:#E4F4DF}
+.pathRow .pE{font-size:34px;flex:none;min-width:64px;text-align:center}
+.pathRow .pM{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.pathRow .pM .lans{font-size:20px;min-height:0}
+.pathRow .pT{flex:none;font-size:26px}
+.gHead.locked{cursor:pointer}
+.storyBtns .iconBtn{width:84px;height:84px;font-size:42px;border-radius:26px}
+.bCard{width:min(26vw,120px);aspect-ratio:1;border-radius:24px;font-size:min(10vw,48px);display:flex;align-items:center;justify-content:center;box-shadow:0 5px 0 rgba(0,0,0,.12)}
+.bCard svg{width:70%;height:70%}
+.lRow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #EEE9DF;font-size:15px;flex-wrap:wrap}
+.lRow.lHead{border-bottom:2px solid #E2DACB;margin-top:10px}
+.lRow.lHead span{color:var(--soft);font-size:13px;font-weight:800}
+.lName{display:flex;flex-direction:column}
+.lName small{color:var(--soft);font-size:13px}
+.lCtl{display:flex;gap:8px;align-items:center}
+.lCtl .btn{padding:7px 12px;font-size:13px}
+@media (max-width:560px){
+  .cards{grid-template-columns:1fr 1fr;gap:12px}
+  .gcard{padding:20px 8px 14px;gap:6px;border-radius:22px}
+  .gcard .pic{font-size:46px}
+  .gcard .nm{font-size:16px;text-align:center}
+  .lans{font-size:18px}
+  .gcard .rw,.gcard.glow::after{font-size:18px;top:8px}
+}
+@media (prefers-reduced-motion: reduce){
+  .gcard.nudge,.lans span.almost,.wSpot.can .wEmo,.scene.alive .wItem .wEmo{animation:none!important}
+}
+@keyframes grow{0%{transform:translateY(30px) scale(0);opacity:0}70%{transform:translateY(-6px) scale(1.1);opacity:1}100%{transform:none}}
+@keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg) scale(1.1)}75%{transform:rotate(12deg) scale(1.1)}}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-38%) scale(1.08)}70%{transform:translateY(0) scale(1.05,.92)}}
+@keyframes spin{0%{transform:rotate(0) scale(1)}50%{transform:rotate(180deg) scale(1.2)}100%{transform:rotate(360deg) scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.doneBtns .iconBtn{width:96px;height:96px;font-size:48px;border-radius:28px}
+
+/* ---------- Modals ---------- */
+.modal{position:fixed;inset:0;background:rgba(46,58,69,.35);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px;z-index:5}
+.modal.on{display:flex}
+.panel{background:var(--card);border-radius:22px;max-width:640px;width:100%;padding:22px 22px 26px;user-select:text;-webkit-user-select:text}
+.panel h2{margin:0 0 4px;font-size:24px} .panel h3{margin:22px 0 8px;font-size:17px;color:var(--accent)}
+.panel p,.panel li{font-size:15px;line-height:1.5;color:#46525E}
+.row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #EEE9DF;font-size:15px;gap:10px}
+.seg{display:flex;background:#F1ECE2;border-radius:12px;padding:3px}
+.seg button{padding:6px 12px;border-radius:9px;font-weight:700;font-size:14px}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:6px 4px;border-bottom:1px solid #EEE9DF}
+th{color:var(--soft);font-weight:700}
+.btn{padding:10px 16px;border-radius:12px;background:#F1ECE2;font-weight:800;font-size:15px}
+.btn.pri{background:var(--accent);color:#fff}
+.btn.warn{background:#F6DADA;color:#8A2E2E}
+.btnRow{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.close{float:right}
+.field{width:100%;font:inherit;font-size:20px;padding:12px 14px;border-radius:14px;border:2px solid #E4DDD0;background:#FBF9F5;user-select:text}
+.field:focus{outline:none;border-color:var(--accent)}
+.pickGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:10px}
+.pick{height:58px;border-radius:16px;background:#F4EFE6;font-size:34px;display:flex;align-items:center;justify-content:center}
+.pick.on{outline:4px solid var(--accent);outline-offset:1px;background:#fff}
+.swatch{height:46px;border-radius:50%}
+.preview{display:flex;align-items:center;gap:14px;margin:6px 0 4px}
+.preview .av{width:84px;height:84px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:50px}
+.preview .pn{font-weight:800;font-size:22px}
+/* ---------- Sound games (Rhyme Pond, Drum Beats) ---------- */
+.pond{background:#D6ECF3;border-radius:36px;padding:22px 18px 24px;display:flex;flex-direction:column;align-items:center;gap:20px;width:min(94vw,640px)}
+.stage.small{width:min(40vw,24vh,200px);font-size:min(22vw,13vh,110px);border-radius:30px}
+.pads{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.pad{width:min(26vw,17vh,140px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 35%,#C9E8BC,#93CC80);
+  font-size:min(12vw,8vh,66px);box-shadow:0 5px 0 #6FAE5E;display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s,opacity .2s}
+.pad:active{transform:scale(.95)}
+.pad.talk{transform:scale(1.1);box-shadow:0 0 0 7px var(--lit),0 5px 0 #6FAE5E}
+.pad.right{box-shadow:0 0 0 8px var(--good)}
+.pad.dim{opacity:.35}
+.ctrl{display:flex;gap:16px;justify-content:center;margin-top:6px}
+.bigBtn{width:84px;height:84px;font-size:40px;border-radius:24px;background:var(--card);box-shadow:0 4px 0 rgba(0,0,0,.08)}
+.bigBtn:active{transform:scale(.95)}
+.bigBtn.go{background:#DDF1E3}
+.drumWrap{display:flex;flex-direction:column;align-items:center;gap:18px}
+.drum{width:min(48vw,30vh,240px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 45% 40%,#FFF3E2,#F6D6B0);
+  font-size:min(26vw,17vh,140px);box-shadow:0 7px 0 #DDB68C;transition:transform .08s}
+.drum.hit{transform:scale(.92)}
+.slot.beat{border:none;background:var(--lit);width:40px;height:40px;animation:pop .2s ease-out}
+
+/* ---------- Sound Train / Robot Talk / Sound Boxes ---------- */
+.trainArea{display:flex;flex-direction:column;align-items:center;gap:22px;width:min(96vw,720px)}
+.train{display:flex;align-items:flex-end;gap:8px;padding:0 10px 4px;border-bottom:6px solid #BBA78E}
+.train.chug{animation:chug .8s ease-in-out}
+@keyframes chug{0%{transform:translateX(0)}30%{transform:translateX(-16px)}60%{transform:translateX(10px)}100%{transform:translateX(0)}}
+.engine{display:flex;flex-direction:column;align-items:center}
+.engine .sign{width:min(24vw,14vh,116px);aspect-ratio:1;border-radius:22px;background:#fff;font-size:min(13vw,8.5vh,68px);
+  display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 rgba(0,0,0,.08);margin-bottom:-6px;position:relative;z-index:1}
+.engine .loco{font-size:min(19vw,11vh,96px);line-height:1}
+.wagon{position:relative;width:min(19vw,12vh,100px);aspect-ratio:1.15;border-radius:16px;background:#F3C98B;box-shadow:inset 0 -6px 0 #DDA963;
+  display:flex;align-items:center;justify-content:center;font-size:min(11vw,7vh,56px);margin-bottom:16px}
+.wagon::before,.wagon::after{content:"";position:absolute;bottom:-16px;width:22px;height:22px;border-radius:50%;background:#5C6670}
+.wagon::before{left:12%} .wagon::after{right:12%}
+.wagon.f{animation:pop .3s ease-out}
+.robot{font-size:min(30vw,18vh,150px);line-height:1}
+.robot.talk{animation:wake .3s ease-out}
+.sboxes{display:flex;gap:10px}
+.sbox{width:min(15vw,9vh,80px);aspect-ratio:1;border:4px solid var(--tileEdge);border-radius:16px;background:#fff;display:flex;align-items:center;justify-content:center;
+  font-size:min(9vw,5.5vh,44px);transition:background .15s,border-color .15s}
+.sbox.lit{background:var(--lit);border-color:#E8B93C}
+.bigBtn.counter{width:110px;height:110px;font-size:60px;border-radius:50%}
+.board.waiting .sbox{opacity:.6}
+
+/* ---------- Letter Sounds / Build It ---------- */
+.ltray{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;max-width:min(94vw,620px)}
+.ltile{min-width:min(18vw,11vh,92px);height:min(18vw,11vh,92px);padding:0 10px;border-radius:20px;background:var(--card);box-shadow:0 5px 0 rgba(0,0,0,.08);
+  font-family:Andika,'Comic Sans MS',system-ui,sans-serif;font-weight:700;font-size:min(12vw,7.5vh,62px);color:var(--ink);line-height:1;
+  transition:transform .12s,opacity .2s,box-shadow .15s}
+.ltray.big .ltile{min-width:min(24vw,15vh,130px);height:min(24vw,15vh,130px);font-size:min(16vw,10vh,86px)}
+.ltile:active{transform:scale(.94)}
+.ltile.used{opacity:.25}
+.ltile.dim{opacity:.3}
+.ltile.right{box-shadow:0 0 0 7px var(--good),0 5px 0 rgba(0,0,0,.08);opacity:1}
+.sbox.letter{font-family:Andika,'Comic Sans MS',system-ui,sans-serif;font-weight:700;color:var(--ink);background:#FFF8E1;border-color:#E8B93C}
+.builtWord{min-height:min(12vw,7vh,60px);font-family:Andika,'Comic Sans MS',system-ui,sans-serif;font-weight:700;font-size:min(12vw,7vh,58px);letter-spacing:2px;color:var(--accent)}
+.speaker{font-size:min(28vw,17vh,140px);line-height:1}
+.speaker.talk{animation:wake .35s ease-out}
+.board.waiting .ltile:not(.right):not(.used){opacity:.38;filter:grayscale(.6)}
+.board.ready .ltile:not(.used){animation:wake .55s ease-out}
+
+/* ---------- Progress charts ---------- */
+.pchart{padding:10px 0 6px;border-bottom:1px solid #EEE9DF}
+.pchartHead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:15px}
+.pchartHead span{color:#52514e;font-size:13px}
+.pchartSvg{width:100%;height:auto;display:block;margin-top:4px;overflow:visible}
+.pGrid{stroke:#EEEAE2;stroke-width:1}
+.pAxis{stroke:#CFC8BB;stroke-width:1}
+.pTick{fill:#7B8794;font-size:11px;font-family:Nunito,system-ui,sans-serif}
+.pLine{fill:none;stroke:#2a78d6;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.pDot{fill:#2a78d6;stroke:#fff;stroke-width:2}
+.pLabel{fill:#0b0b0b;font-size:12px;font-weight:800;font-family:Nunito,system-ui,sans-serif}
+.pHit{fill:transparent;cursor:pointer;outline:none}
+.chartTip{position:absolute;display:none;transform:translate(-50%,-100%);background:#2E3A45;color:#fff;font-size:13px;line-height:1.4;
+  padding:7px 10px;border-radius:10px;pointer-events:none;white-space:nowrap;z-index:2}
+
+/* ---------- Wait / your-turn cue ---------- */
+.board .tile, .board .choice, .board .pad, .board .drum, .board .bigBtn{transition:opacity .25s, filter .25s, transform .15s, box-shadow .15s, background .12s}
+.board.waiting .tile:not(.lit),
+.board.waiting .choice:not(.hint),
+.board.waiting .pad:not(.talk):not(.right),
+.board.waiting .drum:not(.hit),
+.board.waiting .bigBtn{opacity:.38;filter:grayscale(.6)}
+.board.ready .tile, .board.ready .choice:not(.used), .board.ready .pad, .board.ready .drum{animation:wake .55s ease-out}
+.status.ready{animation:wake .55s ease-out}
+@keyframes wake{0%{transform:scale(.92)}55%{transform:scale(1.07)}100%{transform:scale(1)}}
+
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- PLAYER SELECT -->
+<section id="players" class="screen on">
+  <div class="splashTitle">🌼 Memory Garden</div>
+  <div class="splashSub" aria-label="Who is playing?">👋</div>
+  <div class="players" id="playerList"></div>
+  <button class="hold" id="holdPlayers"><span>⚙︎ Hold to manage players</span></button>
+  <button class="hold" id="reconnectBtn" style="right:auto;left:14px;display:none"><span>💾 Hold to reconnect save file</span></button>
+</section>
+
+<!-- HOME -->
+<section id="home" class="screen">
+  <div class="homeHead">
+    <button class="who" id="whoBtn" aria-label="Change player"><div class="av" id="whoAv"></div><div class="pn" id="whoName"></div></button>
+    <div style="display:flex;gap:10px;align-items:center">
+      <button class="iconBtn muteBtn" aria-label="Sound on or off">🔊</button>
+      <div class="jar" id="wallet"></div>
+    </div>
+  </div>
+  <button class="worldBanner" id="worldBtn" aria-label="My world"><span id="homeThings"></span><span class="spendPill" id="homeSpend"></span></button>
+  <button class="pipRow" id="pipBtn" aria-label="Pip"><span id="pipFace"></span><span class="pipSay" id="pipSay"></span></button>
+  <div class="cards" id="gameCards"></div>
+  <button class="hold" id="holdBtn"><span>⚙︎ Hold for grown-ups</span></button>
+</section>
+
+<!-- PLAY -->
+<section id="play" class="screen">
+  <div class="bar">
+    <div style="display:flex;gap:10px">
+      <button class="iconBtn" id="homeBtn" aria-label="Home">🏠</button>
+      <button class="iconBtn muteBtn" aria-label="Sound on or off">🔊</button>
+    </div>
+    <div class="dots" id="dots"></div>
+    <div class="status" id="status"></div>
+  </div>
+  <div class="slots" id="slots"></div>
+  <div class="board" id="board"></div>
+</section>
+
+<!-- DONE -->
+<section id="done" class="screen">
+  <div class="doneBox">
+    <div style="font-size:84px">🎉</div>
+    <div class="bigStars" id="bigStars"></div>
+    <div class="doneWorld" id="doneWorld"></div>
+    <div class="doneBtns">
+      <button class="iconBtn" id="doneHome" aria-label="Home">🏠</button>
+      <button class="iconBtn" id="doneWorldBtn" aria-label="My world">🌻</button>
+      <button class="iconBtn" id="doneAgain" aria-label="Play again">🔁</button>
+    </div>
+  </div>
+</section>
+
+<!-- MY WORLD -->
+<section id="world" class="screen">
+  <div class="homeHead">
+    <button class="iconBtn" id="worldHome" aria-label="Home">🏠</button>
+    <div style="display:flex;gap:10px">
+      <button class="iconBtn" id="worldSwitch" aria-label="Change world">🌻</button>
+      <button class="iconBtn" id="worldStory" aria-label="Pip's story">📖</button>
+    </div>
+    <div class="jar" aria-label="To spend" id="worldSpend"></div>
+  </div>
+  <div class="areaTabs" id="areaTabs"></div>
+  <div class="scene" id="scene"></div>
+  <div class="tray" id="tray"></div>
+</section>
+<div class="pickWorld" id="pickWorld"><div class="pickRow" id="pickRow"></div></div>
+<div class="storyBook" id="storyBook"><div class="pickRow" id="bookRow"></div></div>
+<div class="story" id="path" role="dialog" aria-label="What opens next">
+  <div class="storyBox pathBox">
+    <div class="pathHead" id="pathHead"></div>
+    <div class="pathRows" id="pathRows"></div>
+    <div class="storyBtns">
+      <button class="iconBtn" id="pathAgain" aria-label="Hear it again">🔊</button>
+      <button class="iconBtn" id="pathOk" aria-label="OK">👍</button>
+    </div>
+  </div>
+</div>
+<div class="story" id="story" role="dialog" aria-label="Pip's story">
+  <div class="storyBox">
+    <div class="storyPic" id="storyPic"></div>
+    <p class="storyText" id="storyText"></p>
+    <div class="storyBtns">
+      <button class="iconBtn" id="storyAgain" aria-label="Hear it again">🔊</button>
+      <button class="iconBtn" id="storyNext" aria-label="Next">➡️</button>
+    </div>
+  </div>
+</div>
+
+<!-- PLAYER EDITOR -->
+<div class="modal" id="editor">
+  <div class="panel">
+    <button class="btn close" id="edCancel">Cancel</button>
+    <h2 id="edTitle">New player</h2>
+    <div class="preview"><div class="av" id="edPrevAv"></div><div class="pn" id="edPrevName"></div></div>
+    <h3>Name</h3>
+    <input class="field" id="edName" maxlength="20" placeholder="Name" autocomplete="off">
+    <h3>Picture</h3>
+    <div class="pickGrid" id="edAvatars"></div>
+    <h3>Color</h3>
+    <div class="pickGrid" id="edColors"></div>
+    <div class="btnRow">
+      <button class="btn pri" id="edSave">Save</button>
+      <button class="btn warn" id="edDelete" style="display:none">Delete player</button>
+    </div>
+  </div>
+</div>
+
+<!-- MANAGE PLAYERS -->
+<div class="modal" id="manage">
+  <div class="panel">
+    <button class="btn close" id="closeManage">Close</button>
+    <h2>Manage players</h2>
+    <p style="margin-top:0">Deleting a player removes their stars, levels and history from this device. It can't be undone.</p>
+    <div id="manageList"></div>
+    <div class="btnRow"><button class="btn pri" id="manageAdd">＋ Add player</button><button class="btn" id="openSave2">💾 Save file</button></div>
+  </div>
+</div>
+
+<!-- VOICE NEEDED (for listening games) -->
+<div class="modal" id="needVoice">
+  <div class="panel" style="text-align:center;max-width:420px">
+    <div style="font-size:70px">🔇 ➡️ 👂</div>
+    <p id="needVoiceMsg">This game needs sound. Tap the speaker to turn it on.</p>
+    <button class="hold" id="nvStudio" style="position:relative;right:auto;bottom:auto;display:none;margin:4px auto 0"><span>🎙️ Hold for grown-ups: record sounds</span></button>
+    <div class="doneBtns" style="justify-content:center;margin-top:14px">
+      <button class="iconBtn" id="nvHome" aria-label="Home" style="width:96px;height:96px;font-size:48px;border-radius:28px">🏠</button>
+      <button class="iconBtn" id="nvOn" aria-label="Turn sound on" style="width:96px;height:96px;font-size:48px;border-radius:28px">🔊</button>
+    </div>
+  </div>
+</div>
+
+<!-- RECORDING STUDIO (grown-ups) -->
+<div class="modal" id="studio">
+  <div class="panel">
+    <button class="btn close" id="closeStudio">Close</button>
+    <h2>Record speech sounds</h2>
+    <p style="margin-top:0">Robot Talk and Sound Boxes play these single sounds in your voice. Record each one once; they're shared by every player on this computer.</p>
+    <ul>
+      <li>Tap <b>Record</b>, then say <b>just the sound</b> within about a second and a half. The silence is trimmed automatically.</li>
+      <li>Keep it short and clean: /b/ not "buh", /t/ not "tuh". The "as in" word shows which sound is meant; don't say the word.</li>
+      <li>Stretchy sounds (m, s, f, n, l, r, sh) and the vowels can be held for about half a second.</li>
+      <li>The browser will ask to use the microphone the first time. Choose Allow.</li>
+    </ul>
+    <p id="studioCount" style="font-weight:800"></p>
+    <p id="studioMsg" style="min-height:22px"></p>
+    <div id="studioList"></div>
+  </div>
+</div>
+
+<!-- SAVE FILE (grown-ups) -->
+<div class="modal" id="savefile">
+  <div class="panel">
+    <button class="btn close" id="closeSave">Close</button>
+    <h2>Save file</h2>
+    <p style="margin-top:0">Keep all players, progress, settings and recorded sounds in a file next to the game, so they travel with it. Copy both files to another computer, or let OneDrive sync them.</p>
+    <p id="saveStatus" style="font-weight:800"></p>
+    <div class="btnRow" style="margin-top:4px">
+      <button class="btn pri" id="sfReconnect">Reconnect save file</button>
+      <button class="btn pri" id="sfCreate">Create a save file…</button>
+      <button class="btn" id="sfOpen">Use an existing save file…</button>
+      <button class="btn" id="sfForget">Stop using the save file</button>
+    </div>
+    <ul>
+      <li><b>First time:</b> tap <b>Create a save file…</b>, go to the folder with <i>memory-garden.html</i> (your MemoryGame folder) and save. After that it updates by itself a second or two after each change.</li>
+      <li><b>On another computer, or another browser:</b> open the game there, tap <b>Use an existing save file…</b> and pick <i>memory-garden-data.json</i>. This replaces that browser's players with the ones in the file.</li>
+      <li>When the browser asks to let the page edit the file, choose <b>Allow on every visit</b> if it's offered. Otherwise you may need to tap <b>Reconnect</b> each time the game is opened.</li>
+      <li>If the same file is used on two computers, the one changed most recently wins. Avoid playing on both at the same time.</li>
+    </ul>
+    <h3>Backup copy (any browser)</h3>
+    <div class="btnRow" style="margin-top:0">
+      <button class="btn" id="sfDownload">⬇️ Download a backup</button>
+      <button class="btn" id="sfLoad">⬆️ Load a backup…</button>
+      <input type="file" id="sfFile" accept=".json,application/json" style="display:none">
+    </div>
+    <p style="font-size:13px">Loading a backup replaces the players on this browser with the ones in the backup.</p>
+    <p id="saveMsg" style="min-height:22px"></p>
+  </div>
+</div>
+
+<!-- GROWN-UPS -->
+<div class="modal" id="modal">
+  <div class="panel" style="position:relative">
+    <div id="chartTip" class="chartTip"></div>
+    <button class="btn close" id="closeModal">Close</button>
+    <h2>Grown-ups</h2>
+    <p style="margin-top:0">Settings and progress for <b id="gpName"></b>. Saved in this browser on this device.</p>
+
+    <h3>Player</h3>
+    <div class="btnRow" style="margin-top:0">
+      <button class="btn" id="editPlayer">Edit or delete this player</button>
+      <button class="btn" id="switchPlayer">Switch player</button>
+    </div>
+    <div class="btnRow"><button class="btn pri" id="openStudio">🎙️ Record speech sounds</button><button class="btn" id="openSave1">💾 Save file</button></div>
+
+    <h3>Settings for this player</h3>
+    <div class="row"><span>Mute everything</span><div class="seg" data-set="muted"><button data-v="true">Muted</button><button data-v="false">Not muted</button></div></div>
+    <div class="row"><span>Sounds</span><div class="seg" data-set="sound"><button data-v="true">On</button><button data-v="false">Off</button></div></div>
+    <div class="row"><span>Spoken words</span><div class="seg" data-set="voice"><button data-v="true">On</button><button data-v="false">Off</button></div></div>
+    <div class="row"><span>Showing speed</span><div class="seg" data-set="speed"><button data-v="slow">Slow</button><button data-v="normal">Normal</button></div></div>
+    <div class="row"><span>Rounds per game</span><div class="seg" data-set="rounds"><button data-v="5">5</button><button data-v="8">8</button><button data-v="12">12</button></div></div>
+
+    <h3>Pip's lanterns</h3>
+    <p style="margin-top:0;font-size:14px">Easy games earn stars for the garden, medium games earn shells for the ocean, and hard games earn moon gems for space. A game glows once this player gets a right answer at its target level in two separate games. The next group of games opens when every game in the group before is glowing and the first two areas of the world before are filled. Change a target, or mark a game as glowing, for a hard week or a game that doesn't suit this player.</p>
+    <div id="lanternRows"></div>
+
+    <h3>Progress</h3>
+    <table id="gameTable"></table>
+    <h3>Progress over time</h3>
+    <p style="margin-top:0;font-size:14px">Highest level reached in each session, oldest on the left. Hover over or tap a dot for details.</p>
+    <div id="progressCharts"></div>
+    <h3>Recent sessions</h3>
+    <table id="histTable"></table>
+
+    <h3>How it works</h3>
+    <ul>
+      <li><b>Firefly Lights</b> trains visual-spatial memory: copy the order the squares light up.</li>
+      <li><b>Animal Parade</b> trains sequence memory with pictures and spoken names: pick the animals in the order they walked by.</li>
+      <li><b>Bunny Hops Back</b> is the same as Firefly Lights but tapped backwards, which makes the player hold the list and work with it. It is harder: start here only once Firefly Lights feels easy.</li>
+      <li><b>Rhyme Pond</b> trains rhyming, an early phonological awareness skill. She hears a word, then hears each lily pad's word and taps the one that rhymes. Levels 1–3 give 2, 3, then 4 pads to choose from. Levels 4–5 switch to "which one doesn't rhyme?" with 3, then 4 pads.</li>
+      <li><b>Drum Beats</b> trains hearing syllables (the beats in a word). She hears a word and taps the drum once per beat, then taps ✔️. Level 1 uses 1–2 beat words, level 2 up to 3 beats, level 3 up to 4 beats, and level 4 uses only the longer 2–4 beat words.</li>
+      <li><b>Sound Train</b> trains first sounds. The engine shows a picture (moon) and she finds the pictures that start with the same sound (mouse, monkey) to fill the wagons. Levels 1–5 add more pictures and more wagons, and from level 4 the wrong pictures can start with similar sounds (s/sh, b/p). Levels 6–7 switch to last sounds (cat, hat).</li>
+      <li><b>Robot Talk</b> trains blending, the key skill for sounding out words. The robot says the separate sounds (/s/ /u/ /n/) in your recorded voice and she taps the picture they make. Levels go from 2-sound words with 2 pictures up to 4-sound words with similar-sounding pictures.</li>
+      <li><b>Sound Boxes</b> trains segmenting, the key skill for spelling. She hears a word, says it slowly and taps one blue counter for each sound, then the check mark. Five boxes always show, so the number of boxes doesn't give the answer away. Level 1 uses 2–3 sound words, up to 4-sound words like "frog" at level 4.</li>
+      <li><b>Letter Sounds</b> connects sounds to letters. She hears a sound in your voice and taps its letter. Levels 1–3 give 2, 3, then 4 letters that look and sound very different. Level 4 adds look-alikes and sound-alikes (b/d/p/q, m/n, i/e). Level 5 adds two-letter sounds: sh, ee, oo.</li>
+      <li><b>Build It</b> is Sound Boxes with letters: she hears a word and taps the letter (or letters) for each sound, in order, into the boxes. The finished word appears and is read out. Level 1 uses simple 3-letter words (cat), level 2 adds sh/ee/oo words (fish, moon), level 3 adds 4-sound words (frog), and level 4 adds "ck" words (duck) and look-alike letters.</li>
+      <li>Robot Talk, Sound Boxes, Letter Sounds and Build It need the speech sounds recorded first (grown-ups panel → Record speech sounds).</li>
+      <li>All the listening games have a 👂 button to hear everything again as often as she likes, and they need sound turned on.</li>
+      <li><b>Pip's journey</b>: the games are in three groups. Easy games (Firefly Lights, Animal Parade, Rhyme Pond) earn ⭐ stars for the garden, medium games (Bunny Hops Back, Drum Beats, Sound Train) earn 🐚 shells for the ocean, and hard games (Robot Talk, Sound Boxes, Letter Sounds, Build It) earn 💎 moon gems for space. Each world has five areas with faint outlines to fill in. Tapping an outline buys it, or makes it the thing she is saving for (shown in the jar on the home screen). Finishing an area opens the next one. The worlds take about 300 of their reward each, roughly 50 games.</li>
+      <li><b>Lanterns 🏮</b>: each game has a target level. A game glows once she gets a right answer at that level in two separate games. The ocean's games open when all three easy games glow and the garden's first two areas are filled; space opens the same way from the medium games and the ocean. Lanterns never go out, and nothing locks again once open. Pip, the firefly on the home screen, always says what to do next; tap her to hear it. Tapping anything with a 🔒 (a game, a world, an area) shows and reads out exactly what is left to open it, such as how many more stars or lanterns. Targets can be changed in the grown-ups panel.</li>
+      <li><b>Story</b>: Pip tells a short story, read aloud with each word lighting up, when an area or a group of games opens. 📖 in the world replays any story she has reached.</li>
+      <li><b>Level</b> in the memory games = how many things to remember. Two right in a row moves up one; two misses in a row moves down one. Each new game starts one level below where the player left off, so it opens with a success.</li>
+      <li>Mistakes are never scored as "wrong" on screen. The game calmly shows the right order again and moves on.</li>
+      <li>Short and often works best: one or two games (3–6 minutes) most days, at a calm time.</li>
+    </ul>
+    <div class="btnRow"><button class="btn warn" id="resetBtn">Reset this player's progress</button></div>
+  </div>
+</div>
+
+<script>window.ARCADEMY_DEMO=true;</script>
+<script>
+/* =====================================================================
+   GAME REGISTRY
+   To add a game later:
+     1. Add an entry here with a NEW, never-reused id.
+     2. Add its play logic (see runRound / buildBoard for how the
+        existing games plug in).
+   Player profiles store progress per game id and create a game's record
+   the first time it is needed, so existing players pick up new games
+   automatically. Records for game ids that no longer exist are kept
+   untouched (never deleted), so removing or renaming a game can't
+   damage a profile.
+   ===================================================================== */
+const GAME_DEFS = {
+  fire:   {name:"Firefly Lights",  icon:"✨",     startLevel:2, minLevel:2, maxLevel:9, target:4},
+  parade: {name:"Animal Parade",   icon:"🐘🦒",   startLevel:2, minLevel:2, maxLevel:9, target:4},
+  bunny:  {name:"Bunny Hops Back", icon:"🐰⬅️",   startLevel:2, minLevel:2, maxLevel:9, target:3},
+  rhyme:  {name:"Rhyme Pond",      icon:"🐸🎩",   startLevel:1, minLevel:1, maxLevel:5, target:3, needsVoice:true},
+  drum:   {name:"Drum Beats",      icon:"🥁",     startLevel:1, minLevel:1, maxLevel:4, target:3, needsVoice:true},
+  train:  {name:"Sound Train",     icon:"🚂",     startLevel:1, minLevel:1, maxLevel:7, target:4, needsVoice:true},
+  robot:  {name:"Robot Talk",      icon:"🤖",     startLevel:1, minLevel:1, maxLevel:5, target:3, needsVoice:true, needsSounds:true},
+  boxes:  {name:"Sound Boxes",     icon:"🔵🔵🔵", startLevel:1, minLevel:1, maxLevel:4, target:3, needsVoice:true, needsSounds:true},
+  letters:{name:"Letter Sounds",   icon:"🔈🔤", startLevel:1, minLevel:1, maxLevel:5, target:3, needsVoice:true, needsSounds:true},
+  build:  {name:"Build It",        icon:"🏗️🔤", startLevel:1, minLevel:1, maxLevel:4, target:3, needsVoice:true, needsSounds:true},
+};
+const gameName = id => (GAME_DEFS[id] && GAME_DEFS[id].name) || id;
+
+/* ================= Storage =================
+   Shape (schema 2):
+   { schema:2, lastPlayer:id,
+     players:[ { id, name, avatar, color, created, stars,
+                 settings:{sound,voice,speed,rounds},
+                 games:{ <gameId>:{level,best,sessions} },
+                 history:[ {d,g,rounds,correct,best,endLevel} ] } ] }
+*/
+const STORE_KEY = 'memoryGarden.store', OLD_KEY = 'memoryGarden.v1', SCHEMA = 2;
+const AVATARS = ["🦊","🐼","🐨","🦄","🐙","🦋","🐞","🐳","🦖","🐝","🐯","🐰","🐸","🦉","🐬","🌟","🌈","🚀"];
+const COLORS  = ["#FFE3B3","#D7ECFB","#DDF0D8","#F7DCEB","#E6DFF7","#FBE0D2","#D8F1EE","#F1EDC9"];
+const DEFAULT_SETTINGS = {muted:false, sound:true, voice:true, speed:'normal', rounds:8};
+const MAX_PLAYERS = 12;
+
+const uid = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+function normalizePlayer(p){
+  p = (p && typeof p === 'object') ? p : {};
+  return {
+    ...p,                                   // keep any fields added by future versions
+    id: p.id || uid(),
+    name: typeof p.name === 'string' ? p.name : '',
+    avatar: p.avatar || AVATARS[0],
+    color: p.color || COLORS[0],
+    created: p.created || Date.now(),
+    stars: Number(p.stars) || 0,
+    settings: Object.assign({}, DEFAULT_SETTINGS, p.settings || {}),
+    games: (p.games && typeof p.games === 'object') ? p.games : {},
+    history: Array.isArray(p.history) ? p.history : [],
+  };
+}
+
+function migrate(data){
+  if(!data || typeof data !== 'object') data = {};
+  const players = Array.isArray(data.players) ? data.players.map(normalizePlayer) : [];
+  return {...data, schema: Math.max(SCHEMA, data.schema||0), players, lastPlayer: data.lastPlayer || null};
+}
+
+function loadStore(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw) return migrate(JSON.parse(raw));
+    // One-time upgrade from the original single-player version
+    const old = localStorage.getItem(OLD_KEY);
+    if(old){
+      const o = JSON.parse(old), games = {};
+      for(const g in (o.games||{})){ const r = o.games[g]||{}; games[g] = {level:r.span||2, best:r.best||0, sessions:r.sessions||0}; }
+      const history = (o.history||[]).map(h => ({d:h.d, g:h.g, rounds:h.rounds, correct:h.correct, best:h.maxSpan||0, endLevel:h.endSpan}));
+      const p = normalizePlayer({name:'Player 1', avatar:'🦊', color:COLORS[0], stars:o.stars, settings:o.settings, games, history});
+      const st = migrate({players:[p], lastPlayer:p.id});
+      try{ localStorage.setItem(STORE_KEY, JSON.stringify(st)); }catch(e){}
+      return st;
+    }
+  }catch(e){}
+  return migrate({});
+}
+let store = loadStore();
+function saveLocalOnly(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(store)); }catch(e){} }
+function save(){ store.savedAt = Date.now(); saveLocalOnly(); if(typeof scheduleFileWrite === 'function') scheduleFileWrite(); }
+
+let P = null;  // current player
+function gameRec(g){
+  const def = GAME_DEFS[g];
+  let r = P.games[g];
+  if(!r || typeof r !== 'object'){ r = P.games[g] = {level:def.startLevel, best:0, sessions:0}; }
+  if(typeof r.level !== 'number') r.level = def.startLevel;
+  r.level = Math.min(def.maxLevel, Math.max(def.minLevel, r.level));
+  return r;
+}
+
+/* ================= Sound & voice ================= */
+let actx = null;
+function ac(){
+  if(!actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; } }
+  if(actx.state === 'suspended' || actx.state === 'interrupted') actx.resume().catch(()=>{});
+  return actx;
+}
+const soundOn = () => !P || (!P.settings.muted && P.settings.sound);
+const voiceOn = () => !P || (!P.settings.muted && P.settings.voice);
+
+/* Mute button (home + play screens) */
+function renderMute(){
+  const m = !!(P && P.settings.muted);
+  document.querySelectorAll('.muteBtn').forEach(b => { b.textContent = m ? '🔇' : '🔊'; b.setAttribute('aria-pressed', String(m)); });
+}
+document.querySelectorAll('.muteBtn').forEach(b => b.addEventListener('click', () => {
+  if(!P) return;
+  P.settings.muted = !P.settings.muted; save(); renderMute();
+  if(P.settings.muted){ stopSpeech(); } else { tone(659.3, 0.2); }
+}));
+function tone(freq, dur=0.28, type='sine', vol=0.14){
+  if(!soundOn()) return; const c = ac(); if(!c) return;
+  try{
+    const o = c.createOscillator(), g = c.createGain(), t = c.currentTime;
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+dur+0.05);
+  }catch(e){}
+}
+const SCALE = [261.6,293.7,329.6,392,440,523.3,587.3,659.3,784,880,1046.5,1174.7,1318.5,1568,1760,2093];
+const chime = () => [523.3,659.3,784,1046.5].forEach((f,i)=>setTimeout(()=>tone(f,0.35,'sine',0.11), i*100));
+const softTone = () => tone(246.9, 0.45, 'triangle', 0.07);
+/* Pick a clear English voice when the browser offers one.
+   The nicest voices (Edge "Natural", Chrome "Google") are online voices: on a slow or busy connection
+   they sometimes never start, which is what made the voice drop out now and then. So every phrase is
+   watched: if the voice hasn't started within 2 seconds it is stopped and the phrase is said again
+   with a voice built into the computer, and that built-in voice is used for the rest of the visit. */
+let VOICE = null, LOCAL_VOICE = null, VOICE_FAILED = false;
+function pickVoice(){
+  try{
+    const vs = speechSynthesis.getVoices(); if(!vs.length) return;
+    // American English only: if no en-US voice exists, use any English voice except British ones.
+    const en = v => /^en[-_]US/i.test(v.lang),
+          anyEn = v => /^en/i.test(v.lang) && !/^en[-_]GB/i.test(v.lang) && !/\b(UK|British|England)\b/i.test(v.name);
+    VOICE = vs.find(v => en(v) && /natural|aria|jenny|samantha|google us/i.test(v.name))
+         || vs.find(en) || vs.find(anyEn) || vs.find(v => /^en/i.test(v.lang)) || null;
+    LOCAL_VOICE = vs.find(v => v.localService && en(v) && /zira|aria|jenny|samantha|david|mark/i.test(v.name))
+         || vs.find(v => v.localService && en(v)) || vs.find(v => v.localService && anyEn(v))
+         || vs.find(v => v.localService && /^en/i.test(v.lang)) || null;
+  }catch(e){}
+}
+if('speechSynthesis' in window){ pickVoice(); try{ speechSynthesis.addEventListener('voiceschanged', pickVoice); }catch(e){} }
+function utter(text, rate, useLocal){
+  if(!VOICE) pickVoice();   // voices can load late; never leave the browser to pick its own (maybe British) default
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = rate || 0.88; u.pitch = 1.1; u.lang = 'en-US';
+  const v = (useLocal || VOICE_FAILED) && LOCAL_VOICE ? LOCAL_VOICE : VOICE;
+  if(v) u.voice = v;
+  return u;
+}
+function busySpeaking(){ try{ return speechSynthesis.speaking || speechSynthesis.pending; }catch(e){ return false; } }
+/* All speech goes through speakCore, one phrase at a time.
+   - A new phrase replaces the one playing. Chrome drops a phrase that is started straight after
+     stopping another, so it waits a moment after stopping.
+   - Phrases are kept referenced until they finish (Chrome can lose the "finished" signal otherwise).
+   - A phrase that hasn't started within 2 seconds, or fails, is tried again with the built-in voice.
+   Resolves when the phrase has been spoken, replaced, or given up on (it never hangs a game). */
+const LIVE_UTT = new Set();
+let speakSeq = 0, lastStop = 0, stopGen = 0, NOW_SPEAKING = null, speechTail = Promise.resolve();
+/* Stop whatever is being said, and drop anything waiting its turn. */
+function stopSpeech(){ lastStop = Date.now(); speakSeq++; stopGen++; try{ speechSynthesis.cancel(); }catch(e){} }
+/* Two ways to speak:
+   - queued (game narration, instructions, end-of-game lines): waits for the phrase being said to finish,
+     so a line is never cut off by the next automatic line.
+   - now (answers to a tap): replaces the phrase being said straight away. */
+function speakCore(text, rate, onWord, queued){
+  if(!text || !voiceOn() || !('speechSynthesis' in window)) return Promise.resolve();
+  if(!queued) return speakNow(text, rate, onWord);
+  const gen = stopGen;
+  const p = speechTail.then(async () => {
+    const until = Date.now() + 12000;            // never hold a game up for long
+    while(NOW_SPEAKING && Date.now() < until){
+      const cur = NOW_SPEAKING;
+      await Promise.race([cur, wait(until - Date.now())]);
+      if(NOW_SPEAKING === cur) break;
+    }
+    if(gen !== stopGen) return;
+    await speakNow(text, rate, onWord);
+  });
+  speechTail = p.catch(() => {});
+  return p;
+}
+function speakNow(text, rate, onWord){
+  let mine, over = false;
+  mine = new Promise(res => {
+    const my = ++speakSeq;
+    let done = false, tm = null, tries = 0;
+    const fin = () => { if(!done){ done = over = true; clearTimeout(tm); if(NOW_SPEAKING === mine) NOW_SPEAKING = null; res(); } };
+    const attempt = useLocal => {
+      if(done) return;
+      if(my !== speakSeq) return fin();
+      tries++;
+      let started = false;
+      const u = utter(text, rate, useLocal);
+      LIVE_UTT.add(u);
+      const retry = () => {
+        if(done || started) return;
+        if(my !== speakSeq || tries >= 3){ fin(); return; }
+        if(!useLocal && u.voice && !u.voice.localService) VOICE_FAILED = true;  // stop using the online voice this visit
+        u._dropped = true;                       // our own stop below must not end this phrase
+        lastStop = Date.now(); try{ speechSynthesis.cancel(); }catch(e){}
+        clearTimeout(tm); tm = setTimeout(() => attempt(true), 200);
+      };
+      u.onstart = () => {
+        started = true; clearTimeout(tm);
+        tm = setTimeout(fin, 3000 + text.length * 160 / (rate || 0.88));   // safety net if "finished" never arrives
+      };
+      if(onWord) u.onboundary = e => { if(my === speakSeq && (!e.name || e.name === 'word')) onWord(e.charIndex); };
+      u.onend = () => { LIVE_UTT.delete(u); if(u._dropped) return; if(started) fin(); else retry(); };
+      u.onerror = e => {
+        LIVE_UTT.delete(u);
+        if(u._dropped) return;
+        const why = e && e.error;
+        if(why === 'interrupted' || why === 'canceled' || my !== speakSeq) return fin();
+        if(started) return fin();
+        retry();
+      };
+      try{ speechSynthesis.resume(); speechSynthesis.speak(u); }catch(e){ LIVE_UTT.delete(u); return fin(); }
+      clearTimeout(tm); tm = setTimeout(retry, 2000);
+    };
+    try{
+      if(busySpeaking()){ lastStop = Date.now(); speechSynthesis.cancel(); }
+      const gap = 150 - (Date.now() - lastStop);
+      if(gap > 0) setTimeout(() => attempt(false), gap); else attempt(false);
+    }catch(e){ fin(); }
+  });
+  if(!over) NOW_SPEAKING = mine;
+  return mine;
+}
+function say(text){ speakCore(text); }                       // answer to a tap: speaks now
+function sayNext(text){ speakCore(text, 0, null, true); }    // automatic line: waits its turn
+function sayAsync(text, rate){ return speakCore(text, rate, null, true); }
+// Chrome can leave speech paused after the tab was in the background
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState !== 'visible') return;
+  try{ speechSynthesis.resume(); }catch(e){}
+  try{ if(actx && actx.state !== 'running' && actx.state !== 'closed') actx.resume().catch(()=>{}); }catch(e){}
+});
+async function speak(text, t, rate){ await sayAsync(text, rate); if(t !== token) throw 'cancel'; }
+
+/* ================= Helpers ================= */
+const $ = id => document.getElementById(id);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let token = 0;
+async function pause(ms, t){ await wait(ms); if(t !== token) throw 'cancel'; }
+function shuffle(a){ a = a.slice(); for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+const timing = () => P.settings.speed === 'slow' ? {on:1250, gap:550} : {on:900, gap:400};
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id===id)); window.scrollTo(0,0); }
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function avatarEl(cls, p){ return `<div class="${cls}" style="background:${esc(p.color)}">${esc(p.avatar)}</div>`; }
+
+/* ================= Player select ================= */
+function renderPlayers(){
+  const list = $('playerList'); list.innerHTML = '';
+  store.players.forEach(p => {
+    const b = document.createElement('button'); b.className = 'pcard'; b.setAttribute('aria-label', p.name || 'Player');
+    b.innerHTML = avatarEl('av', p) + `<div class="pn">${esc(p.name || ' ')}</div><div class="ps">⭐ ${p.stars}</div>`;
+    b.addEventListener('click', () => choosePlayer(p.id));
+    list.appendChild(b);
+  });
+  if(store.players.length < MAX_PLAYERS){
+    const add = document.createElement('button'); add.className = 'pcard add'; add.setAttribute('aria-label','Add player');
+    add.innerHTML = '<div class="av">＋</div><div class="pn">Add player</div><div class="ps">&nbsp;</div>';
+    add.addEventListener('click', () => openEditor(null));
+    list.appendChild(add);
+  }
+}
+function choosePlayer(id){
+  ac();
+  P = store.players.find(p => p.id === id); if(!P) return;
+  store.lastPlayer = id; save();
+  renderHome(); show('home');
+  if(!playQueuedStory(renderHome)) sayNext(P.name ? `Hi ${P.name}!` : 'Hi!');
+}
+function toPlayers(){ token++; R = null; stopSpeech(); P = null; renderPlayers(); show('players'); }
+
+/* ================= Player editor ================= */
+let ed = null;   // {id|null, avatar, color}
+function openEditor(id){
+  const p = id ? store.players.find(x => x.id === id) : null;
+  const used = new Set(store.players.map(x => x.avatar));
+  ed = {id, avatar: p ? p.avatar : (AVATARS.find(a => !used.has(a)) || AVATARS[0]),
+        color: p ? p.color : COLORS[store.players.length % COLORS.length]};
+  $('edTitle').textContent = p ? 'Edit player' : 'New player';
+  $('edName').value = p ? p.name : '';
+  const del = $('edDelete'); del.style.display = p ? '' : 'none'; del.dataset.armed = ''; del.textContent = 'Delete player';
+  $('edAvatars').innerHTML = AVATARS.map(a => `<button class="pick" data-a="${a}">${a}</button>`).join('');
+  $('edColors').innerHTML = COLORS.map(c => `<button class="pick swatch" data-c="${c}" style="background:${c}" aria-label="color"></button>`).join('');
+  refreshEditor();
+  ed.fromManage = $('manage').classList.contains('on');
+  $('modal').classList.remove('on'); $('manage').classList.remove('on');
+  $('editor').classList.add('on');
+}
+function closeEditor(){
+  $('editor').classList.remove('on');
+  if(ed && ed.fromManage) openManage();
+}
+function refreshEditor(){
+  document.querySelectorAll('#edAvatars .pick').forEach(b => b.classList.toggle('on', b.dataset.a === ed.avatar));
+  document.querySelectorAll('#edColors .pick').forEach(b => b.classList.toggle('on', b.dataset.c === ed.color));
+  const av = $('edPrevAv'); av.textContent = ed.avatar; av.style.background = ed.color;
+  $('edPrevName').textContent = $('edName').value.trim();
+}
+$('edAvatars').addEventListener('click', e => { const b = e.target.closest('.pick'); if(b){ ed.avatar = b.dataset.a; refreshEditor(); } });
+$('edColors').addEventListener('click', e => { const b = e.target.closest('.pick'); if(b){ ed.color = b.dataset.c; refreshEditor(); } });
+$('edName').addEventListener('input', refreshEditor);
+$('edCancel').addEventListener('click', closeEditor);
+$('edSave').addEventListener('click', () => {
+  const name = $('edName').value.trim().slice(0, 20);
+  if(ed.id){
+    const p = store.players.find(x => x.id === ed.id);
+    if(p){ p.name = name; p.avatar = ed.avatar; p.color = ed.color; }
+  } else {
+    store.players.push(normalizePlayer({name, avatar:ed.avatar, color:ed.color}));
+  }
+  save(); closeEditor();
+  if(P){ renderHome(); } else { renderPlayers(); }
+});
+$('edDelete').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if(!b.dataset.armed){ b.dataset.armed = '1'; b.textContent = 'Tap again to delete this player and all their progress'; return; }
+  deletePlayer(ed.id);
+  closeEditor(); toPlayers();
+});
+function deletePlayer(id){
+  store.players = store.players.filter(x => x.id !== id);
+  if(store.lastPlayer === id) store.lastPlayer = null;
+  save();
+}
+
+/* ================= Manage players (from the player screen) ================= */
+function openManage(){ renderManage(); $('manage').classList.add('on'); }
+function renderManage(){
+  const list = $('manageList');
+  if(!store.players.length){ list.innerHTML = '<p style="color:#7B8794">No players yet.</p>'; return; }
+  list.innerHTML = store.players.map(p => `
+    <div class="row" data-id="${esc(p.id)}">
+      <div style="display:flex;align-items:center;gap:12px;min-width:0">
+        <div style="width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;flex:none;background:${esc(p.color)}">${esc(p.avatar)}</div>
+        <div style="min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name || '(no name)')}</b><span style="color:#7B8794;font-size:13px">⭐ ${p.stars}</span></div>
+      </div>
+      <div style="display:flex;gap:8px;flex:none">
+        <button class="btn" data-act="edit">Edit</button>
+        <button class="btn warn" data-act="del">Delete</button>
+      </div>
+    </div>`).join('');
+}
+$('manageList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  const id = b.closest('.row').dataset.id;
+  if(b.dataset.act === 'edit'){ openEditor(id); return; }
+  if(!b.dataset.armed){ b.dataset.armed = '1'; b.textContent = 'Tap again to delete'; return; }
+  deletePlayer(id); renderManage(); renderPlayers();
+});
+$('closeManage').addEventListener('click', () => { $('manage').classList.remove('on'); renderPlayers(); });
+$('manageAdd').addEventListener('click', () => openEditor(null));
+
+/* ================= Home ================= */
+function renderHome(){
+  renderMute();
+  $('whoAv').textContent = P.avatar; $('whoAv').style.background = P.color;
+  $('whoName').textContent = P.name;
+  queueStory('intro'); checkUnlocks();
+  renderWallet();
+  const hint = renderWorldBanner();
+  const wrap = $('gameCards'); wrap.innerHTML = '';
+  for(const gr of GROUPS){
+    const open = groupOpen(gr), cur = CUR[gr.cur];
+    const head = document.createElement('div'); head.className = 'gHead' + (open ? '' : ' locked');
+    head.innerHTML = `<span>${WORLDS[gr.world].icon}</span><span>${cur.e}</span>` + (open ? '' : '<span>🔒</span>'); head.setAttribute('aria-label', `${cur.many} for the ${gr.world}`);
+    if(!open) head.addEventListener('click', () => { ac(); showPath(gr); });
+    wrap.appendChild(head);
+    for(const g of gr.games){
+      const def = GAME_DEFS[g], li = lanternInfo(g), can = gameOpen(g);
+      const b = document.createElement('button');
+      b.className = 'gcard' + (can ? '' : ' locked') + (can && li.glow ? ' glow' : '') + (can && hint.game === g ? ' nudge' : '');
+      b.setAttribute('aria-label', def.name);
+      let lans = '';
+      for(let i = 0; i < li.total; i++) lans += `<span class="${i < li.lit ? 'on' : ''}${li.almost && i === li.total - 1 ? ' almost' : ''}">🏮</span>`;
+      b.innerHTML = `<span class="rw">${cur.e}</span><div class="pic">${def.icon}</div><div class="nm">${esc(def.name)}</div>` +
+        (can ? `<div class="lans" aria-label="${li.lit} of ${li.total} lanterns">${lans}</div>` : '<span class="lock">🔒</span><div class="lans"></div>');
+      b.addEventListener('click', () => {
+        ac();
+        if(!gameOpen(g)){ tone(220, 0.15, 'sine', 0.06); showPath(groupOf(g)); return; }
+        startGame(g);
+      });
+      wrap.appendChild(b);
+    }
+  }
+}
+$('whoBtn').addEventListener('click', toPlayers);
+
+/* ================= Game flow ================= */
+const ANIMALS = [["🐶","dog"],["🐱","cat"],["🐮","cow"],["🐷","pig"],["🐸","frog"],["🦁","lion"],["🐵","monkey"],
+  ["🐔","chicken"],["🐟","fish"],["🐘","elephant"],["🦒","giraffe"],["🐢","turtle"],["🦆","duck"],["🐴","horse"],["🐻","bear"],["🐧","penguin"],
+  ["🐰","rabbit"],["🐼","panda"],["🦊","fox"],["🐯","tiger"],["🦓","zebra"],["🐑","sheep"],["🐭","mouse"],["🦉","owl"],
+  ["🐙","octopus"],["🦋","butterfly"],["🐝","bee"],["🐳","whale"],["🦀","crab"],["🐌","snail"],["🦜","parrot"],["🐨","koala"]];
+const PRAISE = ["Yes!","Great!","You got it!","Nice job!","Super!","That's right!"];
+let R = null, lastGame = null;
+
+function startGame(g){
+  const def = GAME_DEFS[g];
+  $('nvStudio').style.display = 'none';
+  if(def.needsSounds && !SOUNDS_READY){ loadSounds().then(() => startGame(g)); return; }
+  const enough = g === 'letters' ? usableLetters().length >= 4 : g === 'build' ? buildUsable().length >= 6 : usableWords().length >= 6;
+  if(def.needsSounds && !enough){
+    $('needVoiceMsg').textContent = `Grown-ups: this game plays speech sounds recorded in your voice. Record them first (${recCount()} of ${PHONEMES.length} done so far).`;
+    $('nvOn').style.display = 'none'; $('nvStudio').style.display = ''; $('needVoice').classList.add('on'); return;
+  }
+  if(def.needsVoice && !('speechSynthesis' in window)){
+    $('needVoiceMsg').textContent = "This browser can't speak words out loud, so this game won't work here. Try Chrome or Edge.";
+    $('nvOn').style.display = 'none'; $('needVoice').classList.add('on'); return;
+  }
+  if(def.needsVoice && !voiceOn()){
+    $('needVoiceMsg').textContent = 'This game needs sound. Tap the speaker to turn it on.';
+    $('nvOn').style.display = ''; $('nvOn').dataset.game = g; $('needVoice').classList.add('on'); return;
+  }
+  if(!gameOpen(g)){ say(lockedMessage(g)); return; }
+  token++; lastGame = g;
+  const rec = gameRec(g);
+  R = {game:g, def, span:Math.max(def.minLevel, rec.level-1), round:0, total:P.settings.rounds,
+       okRun:0, missRun:0, correct:0, maxSpan:0, results:[], locked:true,
+       cur:groupOf(g).cur, lanBefore:lanternInfo(g), openBefore:GROUPS.filter(groupOpen).length};
+  show('play'); nextRound();
+}
+
+async function nextRound(){
+  if(!R) return;
+  if(R.round >= R.total){ finish(); return; }
+  R.round++; renderDots();
+  try{ await runRound(); }catch(e){ if(e !== 'cancel') console.error(e); }
+}
+
+function renderDots(){
+  const d = $('dots'); d.innerHTML = '';
+  for(let i=0;i<R.total;i++){
+    const el = document.createElement('i');
+    if(R.results[i] === true) el.className = 'ok';
+    else if(R.results[i] === false) el.className = 'try';
+    if(i === R.round-1 && R.results[i] === undefined) el.classList.add('now');
+    d.appendChild(el);
+  }
+}
+
+function setStatus(mode){
+  const s = $('status');
+  s.className = 'status' + (mode==='watch' || mode==='listen' ? '' : ' turn');
+  s.innerHTML = mode==='listen' ? '👂<small>Listen</small>' : mode==='watch' ? '👀<small>Watch</small>' : mode==='back' ? '👆⬅️<small>Back</small>' : '👆<small>Go</small>';
+}
+
+/* Lock = the game is showing or talking: taps are ignored and the buttons are dimmed.
+   Unlock = her turn: buttons brighten with a small bounce and a soft "ready" note plays. */
+function lock(on){
+  if(!R) return;
+  R.locked = on;
+  const b = $('board'), s = $('status');
+  b.classList.toggle('waiting', on);
+  b.classList.remove('ready'); s.classList.remove('ready');
+  if(!on){
+    void b.offsetWidth;                // restart the animation
+    b.classList.add('ready'); s.classList.add('ready');
+    tone(880, 0.18, 'sine', 0.07);
+    setTimeout(() => { b.classList.remove('ready'); s.classList.remove('ready'); }, 600);
+  }
+}
+
+function renderSlots(n){
+  const s = $('slots'); s.innerHTML = '';
+  for(let i=0;i<n;i++){ const el = document.createElement('div'); el.className='slot'; s.appendChild(el); }
+}
+function fillSlot(i, content){ const el = $('slots').children[i]; if(el){ el.classList.add('f'); el.textContent = content; } }
+
+async function runRound(){
+  const t = token; lock(true); R.idx = 0;
+  const n = R.span, g = R.game;
+  if(IMPL[g]){ renderSlots(0); await IMPL[g].round(t); return; }
+
+  if(g === 'parade'){
+    R.seq = shuffle([...Array(ANIMALS.length).keys()]).slice(0, n);
+  } else {
+    R.size = n >= 7 ? 16 : 9;
+    R.seq = shuffle([...Array(R.size).keys()]).slice(0, n);
+  }
+  R.expected = g === 'bunny' ? R.seq.slice().reverse() : R.seq.slice();
+
+  renderSlots(n);
+  buildBoard();
+  setStatus('watch');
+  await speak(R.round === 1 ? (g==='bunny' ? 'Watch. Then tap them backwards.' : 'Watch carefully.') : 'Watch.', t);
+  await pause(250, t);
+
+  const tm = timing();
+  for(let i=0;i<n;i++){
+    if(g === 'parade') await showAnimal(R.seq[i], tm, t, i === n-1);
+    else await lightTile(R.seq[i], tm, t, i === n-1);
+  }
+  await pause(100, t);
+
+  if(g === 'parade') buildChoices();
+  setStatus(g === 'bunny' ? 'back' : 'turn');
+  sayNext(g === 'bunny' ? 'Your turn. Backwards!' : 'Your turn.');
+  lock(false);
+}
+
+/* ---------- Board: tiles ---------- */
+function buildBoard(){
+  const b = $('board'); b.innerHTML = '';
+  if(R.game === 'parade'){
+    const st = document.createElement('div'); st.className = 'stage'; st.id = 'stage'; b.appendChild(st); return;
+  }
+  const grid = document.createElement('div');
+  grid.className = 'grid' + (R.game === 'bunny' ? ' garden' : '');
+  const cols = R.size === 16 ? 4 : 3;
+  grid.style.gridTemplateColumns = `repeat(${cols},1fr)`;
+  for(let i=0;i<R.size;i++){
+    const tile = document.createElement('button');
+    tile.className = 'tile'; tile.setAttribute('aria-label','square '+(i+1));
+    tile.innerHTML = `<span class="bug">${R.game==='bunny' ? '🐰' : '✨'}</span>`;
+    tile.addEventListener('pointerdown', e => { e.preventDefault(); tapTile(i); });
+    grid.appendChild(tile);
+  }
+  b.appendChild(grid);
+}
+function tileEl(i){ return document.querySelectorAll('.tile')[i]; }
+
+async function lightTile(i, tm, t, last){
+  const el = tileEl(i); el.classList.add('lit'); tone(SCALE[i % SCALE.length]);
+  await pause(tm.on, t); el.classList.remove('lit'); if(!last) await pause(tm.gap, t);
+}
+
+function tapTile(i){
+  if(!R || R.locked) return;
+  const el = tileEl(i);
+  el.classList.add('tap'); setTimeout(()=>el.classList.remove('tap'), 220);
+  if(i === R.expected[R.idx]){
+    tone(SCALE[i % SCALE.length]);
+    fillSlot(R.idx, R.game==='bunny' ? '🐰' : '✨'); R.idx++;
+    if(R.idx === R.expected.length) win();
+  } else lose();
+}
+
+/* ---------- Board: animals ---------- */
+async function showAnimal(a, tm, t, last){
+  const st = $('stage');
+  st.innerHTML = `<span class="a">${ANIMALS[a][0]}</span>`;
+  tone(SCALE[(a*3) % 10]);
+  await Promise.all([sayAsync(ANIMALS[a][1]), wait(tm.on + 350)]);   // let the name finish before the next animal
+  if(t !== token) throw 'cancel';
+  st.innerHTML = ''; if(!last) await pause(tm.gap, t);
+}
+function buildChoices(){
+  const b = $('board'); b.innerHTML = '';
+  const extra = Math.min(ANIMALS.length - R.span, Math.max(2, Math.min(4, 8 - R.span)));
+  const pool = shuffle([...Array(ANIMALS.length).keys()].filter(x => !R.seq.includes(x))).slice(0, extra);
+  const opts = shuffle(R.seq.concat(pool));
+  const grid = document.createElement('div'); grid.className = 'choices';
+  if(opts.length <= 6) grid.style.gridTemplateColumns = 'repeat(3,1fr)';
+  opts.forEach(a => {
+    const c = document.createElement('button'); c.className = 'choice'; c.dataset.a = a;
+    c.setAttribute('aria-label', ANIMALS[a][1]); c.textContent = ANIMALS[a][0];
+    c.addEventListener('pointerdown', e => { e.preventDefault(); tapAnimal(a, c); });
+    grid.appendChild(c);
+  });
+  b.appendChild(grid);
+}
+function tapAnimal(a, el){
+  if(!R || R.locked || el.classList.contains('used')) return;
+  if(a === R.expected[R.idx]){
+    tone(SCALE[(a*3) % 10]); el.classList.add('used');
+    fillSlot(R.idx, ANIMALS[a][0]); R.idx++;
+    if(R.idx === R.expected.length) win();
+  } else lose();
+}
+
+/* =====================================================================
+   LISTENING GAMES — each provides round(t) and answer(t).
+   round() sets up and presents, then calls lock(false).
+   Taps call win() or lose(); lose() calls answer() to model the right answer.
+   ===================================================================== */
+const IMPL = {};
+
+/* ---------- Rhyme Pond ---------- */
+// Each inner list is one rhyme family. Only widely supported emoji are used.
+const RHYMES = [
+  [["cat","🐱"],["hat","🎩"],["bat","🦇"]],
+  [["bee","🐝"],["tree","🌳"],["key","🔑"]],
+  [["sock","🧦"],["clock","🕐"],["lock","🔒"]],
+  [["goat","🐐"],["boat","⛵"],["coat","🧥"]],
+  [["train","🚆"],["rain","🌧️"],["chain","⛓️"]],
+  [["moon","🌙"],["spoon","🥄"],["balloon","🎈"]],
+  [["dog","🐶"],["frog","🐸"]],
+  [["car","🚗"],["guitar","🎸"],["star","⭐"]],
+  [["pear","🍐"],["bear","🐻"],["chair","🪑"]],
+  [["fox","🦊"],["box","📦"]],
+  [["cake","🍰"],["snake","🐍"],["steak","🥩"]],
+  [["bell","🔔"],["shell","🐚"]],
+  [["fish","🐟"],["dish","🍽️"]],
+  [["ring","💍"],["king","🤴"]],
+  [["bed","🛏️"],["sled","🛷"],["bread","🍞"]],
+  [["mouse","🐭"],["house","🏠"]],
+  [["pie","🥧"],["tie","👔"],["eye","👁️"]],
+  [["nose","👃"],["rose","🌹"]],
+  [["snail","🐌"],["whale","🐳"],["mail","📬"]],
+  [["bug","🐛"],["mug","☕"]],
+  [["duck","🦆"],["truck","🚚"]],
+  [["sheep","🐑"],["jeep","🚙"]],
+  [["shoe","👟"],["two","2️⃣"],["kangaroo","🦘"]],
+  [["crown","👑"],["clown","🤡"]],
+  [["bone","🦴"],["phone","📱"]],
+  [["pan","🍳"],["van","🚐"]],
+  [["heart","❤️"],["cart","🛒"],["dart","🎯"]],
+  [["egg","🥚"],["leg","🦵"]],
+  [["honey","🍯"],["bunny","🐰"],["money","💰"]],
+  [["flower","🌸"],["tower","🗼"]],
+  [["ten","🔟"],["pen","🖊️"]],
+  [["ice","🧊"],["dice","🎲"]],
+  [["door","🚪"],["four","4️⃣"],["dinosaur","🦕"]],
+  [["carrot","🥕"],["parrot","🦜"]],
+];
+const pick = a => a[Math.floor(Math.random() * a.length)];
+/* Keeps questions fresh so she has to use the skill, not remember the answer.
+   Each player's last few questions in each game are saved with their progress,
+   and freshPick() avoids them until about half of the choices have been seen. */
+function recentList(){ const r = gameRec(R.game); if(!Array.isArray(r.recent)) r.recent = []; return r.recent; }
+function remember(key){ const r = recentList(); r.push(key); if(r.length > 40) r.splice(0, r.length - 40); }
+function freshPick(items, keyOf){
+  const keep = Math.min(30, Math.floor(items.length / 2));
+  const seen = new Set(keep ? recentList().slice(-keep) : []);
+  const c = items.filter(x => !seen.has(keyOf(x)));
+  const choice = pick(c.length ? c : items);
+  remember(keyOf(choice));
+  return choice;
+}
+
+function padEl(word){ return document.querySelector(`.pad[data-w="${word}"]`); }
+
+async function presentPads(t){
+  for(let i=0;i<R.q.opts.length;i++){
+    const w = R.q.opts[i][0], el = padEl(w);
+    if(i) await pause(150, t);
+    if(el) el.classList.add('talk');
+    await speak(w, t);
+    if(el) el.classList.remove('talk');
+  }
+}
+async function presentRhyme(t){
+  if(R.q.odd){ await speak('Which one does not rhyme?', t); }
+  else {
+    await speak(R.q.target[0], t); await pause(120, t);
+    await speak(`Which one rhymes with ${R.q.target[0]}?`, t);
+  }
+  await pause(120, t);
+  await presentPads(t);
+}
+
+IMPL.rhyme = {
+  async round(t){
+    const lvl = R.span, odd = lvl >= 4;
+    if(!odd){
+      const all = RHYMES.flatMap(f => f.map(w => [w, f]));
+      const [target, fam] = freshPick(all, x => x[0][0]);
+      const match = pick(fam.filter(w => w !== target));
+      const dist = shuffle(RHYMES.filter(f => f !== fam)).slice(0, lvl).map(f => pick(f));      // level 1 → 1 distractor, 3 → 3
+      R.q = {odd:false, target, answer:match, opts:shuffle([match, ...dist])};
+    } else {
+      const fam = freshPick(RHYMES.filter(f => f.length >= 3), f => 'odd:' + f[0][0]);
+      const same = shuffle(fam).slice(0, lvl === 4 ? 2 : 3);
+      const oddW = pick(pick(RHYMES.filter(f => f !== fam)));
+      R.q = {odd:true, same, answer:oddW, opts:shuffle([...same, oddW])};
+    }
+    const b = $('board'); b.innerHTML = '';
+    const pond = document.createElement('div'); pond.className = 'pond';
+    if(!R.q.odd) pond.innerHTML = `<div class="stage small"><span class="a">${R.q.target[1]}</span></div>`;
+    const pads = document.createElement('div'); pads.className = 'pads';
+    R.q.opts.forEach(([w, e]) => {
+      const p = document.createElement('button'); p.className = 'pad'; p.dataset.w = w; p.textContent = e; p.setAttribute('aria-label', w);
+      p.addEventListener('pointerdown', ev => { ev.preventDefault(); tapPad(w, p); });
+      pads.appendChild(p);
+    });
+    pond.appendChild(pads); b.appendChild(pond);
+    b.appendChild(replayRow(() => presentRhyme(token)));
+    setStatus('listen'); await pause(200, t);
+    await presentRhyme(t);
+    setStatus('turn'); lock(false);
+  },
+  async answer(t){
+    const right = padEl(R.q.answer[0]);
+    document.querySelectorAll('.pad').forEach(p => p.classList.add('dim'));
+    if(R.q.odd){
+      for(const [w] of R.q.same){ const el = padEl(w); el.classList.remove('dim'); el.classList.add('talk'); await speak(w, t); el.classList.remove('talk'); }
+      await speak('They rhyme.', t);
+      right.classList.remove('dim'); right.classList.add('right');
+      await speak(`${R.q.answer[0]} does not rhyme.`, t);
+    } else {
+      right.classList.remove('dim'); right.classList.add('right');
+      await speak(`${R.q.target[0]}, ${R.q.answer[0]}. They rhyme!`, t);
+    }
+  }
+};
+function tapPad(w, el){
+  if(!R || R.locked) return;
+  if(w === R.q.answer[0]){ el.classList.add('right'); win(); } else lose();
+}
+
+/* A row with the 👂 "hear it again" button (plus optional extra buttons) */
+function replayRow(fn, extra){
+  const row = document.createElement('div'); row.className = 'ctrl';
+  const again = document.createElement('button'); again.className = 'bigBtn'; again.textContent = '👂'; again.setAttribute('aria-label','Hear it again');
+  again.addEventListener('click', async () => {
+    if(!R || R.locked) return;
+    lock(true); setStatus('listen');
+    try{ await fn(); setStatus('turn'); lock(false); }catch(e){}
+  });
+  row.appendChild(again);
+  (extra || []).forEach(x => row.appendChild(x));
+  return row;
+}
+
+/* ---------- Drum Beats ---------- */
+const DRUM_WORDS = {
+  1: [["sun","☀️"],["dog","🐶"],["cake","🍰"],["fish","🐟"],["tree","🌳"],["cat","🐱"],["car","🚗"],["bee","🐝"],["moon","🌙"],
+      ["frog","🐸"],["bus","🚌"],["horse","🐴"],["duck","🦆"],["cheese","🧀"],["bread","🍞"],
+      ["bear","🐻"],["ball","⚽"],["boat","⛵"],["cow","🐮"],["egg","🥚"],["house","🏠"],["key","🔑"],["shoe","👟"],["sock","🧦"],
+      ["star","⭐"],["train","🚆"],["snake","🐍"],["ghost","👻"],["mouse","🐭"],["pig","🐷"],["whale","🐳"],["crown","👑"],
+      ["bell","🔔"],["clock","🕐"],["milk","🥛"]],
+  2: [["apple","🍎"],["rabbit","🐰"],["monkey","🐵"],["pencil","✏️"],["rocket","🚀"],["carrot","🥕"],["turtle","🐢"],["pizza","🍕"],
+      ["robot","🤖"],["tiger","🐯"],["rainbow","🌈"],["penguin","🐧"],["lemon","🍋"],["cookie","🍪"],["chicken","🐔"],["panda","🐼"],["pumpkin","🎃"],
+      ["baby","👶"],["candle","🕯️"],["zebra","🦓"],["parrot","🦜"],["guitar","🎸"],["cupcake","🧁"],["popcorn","🍿"],["sandwich","🥪"],
+      ["mushroom","🍄"],["airplane","✈️"],["candy","🍬"],["pretzel","🥨"],["hippo","🦛"],["peanut","🥜"],["snowman","⛄"],["cherry","🍒"],
+      ["hammer","🔨"],["scissors","✂️"],["camel","🐫"],["rooster","🐓"],["dragon","🐉"]],
+  3: [["banana","🍌"],["dinosaur","🦕"],["elephant","🐘"],["butterfly","🦋"],["kangaroo","🦘"],["octopus","🐙"],["tomato","🍅"],
+      ["hamburger","🍔"],["broccoli","🥦"],["pineapple","🍍"],["ladybug","🐞"],["gorilla","🦍"],["potato","🥔"],["bicycle","🚲"],
+      ["unicorn","🦄"],["koala","🐨"],["strawberry","🍓"],["spaghetti","🍝"],["umbrella","☂️"],["tornado","🌪️"],["volcano","🌋"],
+      ["flamingo","🦩"],["telephone","☎️"],["cucumber","🥒"],["lollipop","🍭"]],
+  4: [["watermelon","🍉"],["helicopter","🚁"],["caterpillar","🐛"],["alligator","🐊"],["avocado","🥑"],["television","📺"],["motorcycle","🏍️"],
+      ["rhinoceros","🦏"],["thermometer","🌡️"]],
+};
+function drumSound(){ tone(110, 0.2, 'triangle', 0.3); tone(65, 0.3, 'sine', 0.25); }
+function renderBeats(n){
+  const s = $('slots'); s.innerHTML = '';
+  for(let i=0;i<n;i++){ const d = document.createElement('div'); d.className = 'slot beat'; s.appendChild(d); }
+}
+function hitDrum(){
+  const d = document.querySelector('.drum'); if(!d) return;
+  d.classList.add('hit'); setTimeout(() => d.classList.remove('hit'), 110);
+  drumSound();
+}
+
+IMPL.drum = {
+  async round(t){
+    const lvl = R.span, maxSyl = Math.min(4, lvl + 1);
+    const minSyl = lvl >= 4 ? 2 : 1;
+    let syl = minSyl + Math.floor(Math.random() * (maxSyl - minSyl + 1));
+    if(R.q && R.q.syl === syl && maxSyl > minSyl && Math.random() < 0.6) syl = syl >= maxSyl ? minSyl : syl + 1; // avoid long runs of the same count
+    const [w, e] = freshPick(DRUM_WORDS[syl], x => x[0]);
+    R.q = {w, e, syl, taps:0};
+    renderBeats(0);
+    const b = $('board'); b.innerHTML = '';
+    const wrap = document.createElement('div'); wrap.className = 'drumWrap';
+    wrap.innerHTML = `<div class="stage small" id="drumPic"><span class="a">${e}</span></div>`;
+    const drum = document.createElement('button'); drum.className = 'drum'; drum.textContent = '🥁'; drum.setAttribute('aria-label','Drum');
+    drum.addEventListener('pointerdown', ev => {
+      ev.preventDefault(); if(!R || R.locked) return;
+      if(R.q.taps < 8){ R.q.taps++; renderBeats(R.q.taps); }
+      hitDrum();
+    });
+    wrap.appendChild(drum);
+    const clear = document.createElement('button'); clear.className = 'bigBtn'; clear.textContent = '↩️'; clear.setAttribute('aria-label','Start again');
+    clear.addEventListener('click', () => { if(!R || R.locked) return; R.q.taps = 0; renderBeats(0); });
+    const done = document.createElement('button'); done.className = 'bigBtn go'; done.textContent = '✔️'; done.setAttribute('aria-label','Done');
+    done.addEventListener('click', () => {
+      if(!R || R.locked || !R.q.taps) return;
+      if(R.q.taps === R.q.syl) win(); else lose();
+    });
+    wrap.appendChild(replayRow(() => speak(R.q.w, token), [clear, done]));
+    b.appendChild(wrap);
+    setStatus('listen'); await pause(200, t);
+    if(R.round === 1){ await speak('Tap the drum once for each beat. Then tap the check mark. Listen.', t); await pause(250, t); }
+    await speak(w, t);
+    setStatus('turn'); lock(false);
+  },
+  async answer(t){
+    $('drumPic').innerHTML = `<span class="a">${R.q.e}</span>`;
+    renderBeats(0);
+    await speak(R.q.w, t); await pause(150, t);
+    // say it slowly while the drum plays each beat
+    sayAsync(R.q.w, 0.5);
+    for(let i=0;i<R.q.syl;i++){
+      await pause(i === 0 ? 150 : 420, t);
+      hitDrum(); renderBeats(i + 1);
+    }
+    await pause(350, t);
+    await speak(`${R.q.syl} beat${R.q.syl > 1 ? 's' : ''}.`, t);
+  }
+};
+
+/* =====================================================================
+   SOUND TRAIN — first sounds (levels 1–5), last sounds (levels 6–7).
+   Uses whole words only, so it works with the normal voice:
+   "Find one that starts with the same sound as moon."
+   ===================================================================== */
+// Grouped by the first SOUND (not letter). Only widely supported emoji.
+const FIRST_SOUNDS = {
+  m:  [["moon","🌙"],["mouse","🐭"],["monkey","🐵"],["milk","🥛"],["map","🗺️"],["mushroom","🍄"],["money","💰"],["mango","🥭"],["magnet","🧲"],["mailbox","📫"]],
+  s:  [["sun","☀️"],["sock","🧦"],["snake","🐍"],["sandwich","🥪"],["salad","🥗"],["soap","🧼"],["salt","🧂"],["saxophone","🎷"],["snail","🐌"],["spider","🕷️"]],
+  b:  [["bear","🐻"],["bus","🚌"],["banana","🍌"],["bed","🛏️"],["bell","🔔"],["book","📖"],["boat","⛵"],["bird","🐦"],["balloon","🎈"],["bat","🦇"],["bone","🦴"],["bee","🐝"]],
+  f:  [["fish","🐟"],["fox","🦊"],["frog","🐸"],["fire","🔥"],["flower","🌸"],["foot","🦶"],["fries","🍟"],["football","🏈"],["flag","🚩"]],
+  p:  [["pig","🐷"],["pizza","🍕"],["penguin","🐧"],["pear","🍐"],["pumpkin","🎃"],["panda","🐼"],["pencil","✏️"],["popcorn","🍿"],["peach","🍑"],["pie","🥧"],["parrot","🦜"]],
+  d:  [["dog","🐶"],["duck","🦆"],["dinosaur","🦕"],["door","🚪"],["drum","🥁"],["dice","🎲"],["deer","🦌"],["diamond","💎"],["donut","🍩"],["dolphin","🐬"]],
+  k:  [["cat","🐱"],["cake","🍰"],["cow","🐮"],["car","🚗"],["key","🔑"],["corn","🌽"],["carrot","🥕"],["cookie","🍪"],["camel","🐫"],["candle","🕯️"],["koala","🐨"],["kangaroo","🦘"],["cupcake","🧁"]],
+  t:  [["tiger","🐯"],["tree","🌳"],["train","🚆"],["tomato","🍅"],["turtle","🐢"],["tent","⛺"],["tooth","🦷"],["taco","🌮"],["teddy bear","🧸"],["telephone","☎️"],["tornado","🌪️"]],
+  sh: [["ship","🚢"],["shoe","👟"],["shell","🐚"],["sheep","🐑"],["shirt","👕"],["shark","🦈"],["shrimp","🦐"]],
+  ch: [["cheese","🧀"],["chicken","🐔"],["cherry","🍒"],["chocolate","🍫"],["chain","⛓️"],["chair","🪑"],["chick","🐥"],["chopsticks","🥢"]],
+  r:  [["rabbit","🐰"],["rainbow","🌈"],["robot","🤖"],["rocket","🚀"],["ring","💍"],["rose","🌹"],["rice","🍚"],["rhino","🦏"],["rooster","🐓"],["radio","📻"]],
+  l:  [["lion","🦁"],["lemon","🍋"],["leaf","🍃"],["lock","🔒"],["ladybug","🐞"],["lollipop","🍭"],["laptop","💻"],["lips","👄"],["llama","🦙"],["lizard","🦎"]],
+  h:  [["hat","🎩"],["horse","🐴"],["heart","❤️"],["hamburger","🍔"],["honey","🍯"],["hippo","🦛"],["hammer","🔨"],["house","🏠"],["helicopter","🚁"],["hedgehog","🦔"]],
+  g:  [["goat","🐐"],["gorilla","🦍"],["guitar","🎸"],["gift","🎁"],["grapes","🍇"],["ghost","👻"],["garlic","🧄"],["goal","🥅"]],
+  w:  [["watermelon","🍉"],["whale","🐳"],["watch","⌚"],["wolf","🐺"],["web","🕸️"],["waffle","🧇"]],
+  n:  [["nose","👃"],["nine","9️⃣"],["noodles","🍜"],["necklace","📿"]],
+  j:  [["jeans","👖"],["juice","🧃"],["giraffe","🦒"]],
+};
+// Grouped by the last SOUND.
+const LAST_SOUNDS = {
+  t:  [["cat","🐱"],["hat","🎩"],["boat","⛵"],["goat","🐐"],["carrot","🥕"],["rabbit","🐰"],["robot","🤖"],["rocket","🚀"],["heart","❤️"],["boot","👢"],["coat","🧥"],["bat","🦇"],["tent","⛺"],["ghost","👻"]],
+  g:  [["dog","🐶"],["pig","🐷"],["frog","🐸"],["egg","🥚"],["leg","🦵"],["bug","🐛"],["flag","🚩"],["bag","👜"]],
+  n:  [["sun","☀️"],["moon","🌙"],["lion","🦁"],["chicken","🐔"],["penguin","🐧"],["spoon","🥄"],["train","🚆"],["crown","👑"],["pen","🖊️"],["bone","🦴"],["phone","📱"],["ten","🔟"]],
+  k:  [["duck","🦆"],["sock","🧦"],["clock","🕐"],["lock","🔒"],["book","📖"],["snake","🐍"],["cake","🍰"],["truck","🚚"],["chick","🐥"],["milk","🥛"],["steak","🥩"]],
+  s:  [["bus","🚌"],["horse","🐴"],["mouse","🐭"],["dice","🎲"],["grapes","🍇"],["house","🏠"],["rice","🍚"],["ice","🧊"],["juice","🧃"],["octopus","🐙"],["cactus","🌵"]],
+  l:  [["ball","⚽"],["bell","🔔"],["shell","🐚"],["snail","🐌"],["owl","🦉"],["whale","🐳"],["pencil","✏️"],["camel","🐫"],["apple","🍎"],["turtle","🐢"]],
+  p:  [["map","🗺️"],["ship","🚢"],["sheep","🐑"],["soap","🧼"],["lollipop","🍭"],["cap","🧢"],["tulip","🌷"],["jeep","🚙"],["cup","🥤"]],
+  sh: [["fish","🐟"],["dish","🍽️"]],
+  m:  [["drum","🥁"],["broom","🧹"],["ice cream","🍦"]],
+  d:  [["bed","🛏️"],["bread","🍞"],["bird","🐦"],["road","🛣️"],["hand","✋"],["cloud","☁️"],["sled","🛷"],["salad","🥗"]],
+  f:  [["leaf","🍃"],["giraffe","🦒"],["scarf","🧣"],["wolf","🐺"]],
+};
+// Sounds that are easy to mix up: kept apart at the easier levels.
+const CONFUSE = {s:['sh','ch'], sh:['s','ch'], ch:['sh','s'], k:['g'], g:['k'], t:['d'], d:['t'], p:['b'], b:['p'], m:['n'], n:['m']};
+const NUM_WORD = ['zero','one','two','three','four'];
+
+function fillWagon(i, e){
+  const w = document.querySelectorAll('.wagon')[i];
+  if(w){ w.textContent = e; w.classList.add('f'); }
+}
+function choiceEl(word){ return document.querySelector(`.choice[data-w="${word}"]`); }
+
+async function presentChoices(t){
+  for(let i=0;i<R.q.opts.length;i++){
+    const [w] = R.q.opts[i], el = choiceEl(w);
+    if(i) await pause(150, t);
+    if(el) el.classList.add('hint');
+    await speak(w, t);
+    if(el) el.classList.remove('hint');
+  }
+}
+function trainPrompt(){
+  const n = R.q.matches.length, w = R.q.target[0], where = R.q.last ? 'end' : 'start';
+  return n === 1 ? `Find one that ${where}s with the same sound as ${w}.`
+                 : `Find ${NUM_WORD[n]} that ${where} with the same sound as ${w}.`;
+}
+async function presentTrain(t){
+  await speak(trainPrompt(), t); await pause(150, t);
+  await presentChoices(t);
+}
+
+IMPL.train = {
+  async round(t){
+    const lvl = R.span, last = lvl >= 6;
+    const bank = last ? LAST_SOUNDS : FIRST_SOUNDS;
+    const [nMatch, nOpts] = last ? ({6:[1,3], 7:[2,4]})[lvl] : ({1:[1,2], 2:[1,3], 3:[2,4], 4:[2,5], 5:[3,6]})[lvl];
+    // pick a fresh target word (not a fresh sound group), and not the same sound as last round
+    const keys = Object.keys(bank).filter(k => bank[k].length >= nMatch + 1);
+    let all = keys.filter(k => k !== R.lastKey).flatMap(k => bank[k].map(w => [k, w]));
+    if(!all.length) all = keys.flatMap(k => bank[k].map(w => [k, w]));
+    const [key, target] = freshPick(all, x => (last ? 'end:' : 'start:') + x[1][0]); R.lastKey = key;
+    const matches = shuffle(bank[key].filter(w => w !== target)).slice(0, nMatch);
+    const avoid = new Set([key, ...((lvl <= 3) ? (CONFUSE[key] || []) : [])]);
+    const used = new Set([target[0], ...matches.map(m => m[0])]);
+    const dist = [];
+    for(const k of shuffle(Object.keys(bank).filter(k => !avoid.has(k)))){
+      if(dist.length >= nOpts - nMatch) break;
+      const c = shuffle(bank[k]).find(x => !used.has(x[0]));
+      if(c){ dist.push(c); used.add(c[0]); }
+    }
+    R.q = {last, target, matches, opts:shuffle([...matches, ...dist]), filled:0};
+
+    const b = $('board'); b.innerHTML = '';
+    const area = document.createElement('div'); area.className = 'trainArea';
+    let wagons = ''; for(let i=0;i<nMatch;i++) wagons += '<div class="wagon"></div>';
+    area.innerHTML = `<div class="train" id="train"><div class="engine"><div class="sign"><span class="a">${target[1]}</span></div><div class="loco">🚂</div></div>${wagons}</div>`;
+    const grid = document.createElement('div'); grid.className = 'choices';
+    grid.style.gridTemplateColumns = `repeat(${R.q.opts.length <= 4 ? R.q.opts.length : 3},1fr)`;
+    grid.style.width = `min(92vw, ${R.q.opts.length <= 4 ? R.q.opts.length * 140 : 460}px)`;
+    R.q.opts.forEach(([w, e]) => {
+      const c = document.createElement('button'); c.className = 'choice'; c.dataset.w = w; c.textContent = e; c.setAttribute('aria-label', w);
+      c.addEventListener('pointerdown', ev => { ev.preventDefault(); tapTrain(w, e, c); });
+      grid.appendChild(c);
+    });
+    area.appendChild(grid); b.appendChild(area);
+    b.appendChild(replayRow(() => presentTrain(token)));
+    setStatus('listen'); await pause(200, t);
+    await presentTrain(t);
+    setStatus('turn'); lock(false);
+  },
+  async answer(t){
+    await speak(R.q.target[0], t);
+    for(const [w, e] of R.q.matches){
+      const el = choiceEl(w);
+      if(el && !el.classList.contains('used')){ el.classList.add('hint'); fillWagon(R.q.filled++, e); }
+      await speak(w, t);
+      if(el) el.classList.remove('hint');
+    }
+    await speak(R.q.last ? 'They end with the same sound.' : 'They start with the same sound.', t);
+  }
+};
+function tapTrain(w, e, el){
+  if(!R || R.locked || el.classList.contains('used')) return;
+  if(R.q.matches.some(m => m[0] === w)){
+    el.classList.add('used'); fillWagon(R.q.filled++, e);
+    tone(392, 0.12, 'square', 0.05); setTimeout(() => tone(523, 0.14, 'square', 0.05), 110);
+    if(R.q.filled === R.q.matches.length){
+      const tr = $('train'); if(tr) tr.classList.add('chug');
+      win();
+    } else say(w);
+  } else lose();
+}
+
+/* =====================================================================
+   RECORDED SPEECH SOUNDS (used by Robot Talk and Sound Boxes)
+   A grown-up records each sound once in the grown-ups panel. Recordings
+   are kept in this browser (IndexedDB), shared by all players, trimmed
+   and volume-leveled automatically.
+   ===================================================================== */
+const PHONEMES = [
+  ['m','m','moon'],['s','s','sun'],['f','f','fish'],['n','n','nose'],['l','l','leaf'],['r','r','rat'],['sh','sh','ship'],
+  ['h','h','hat'],['b','b','bat'],['p','p','pig'],['d','d','dog'],['t','t','top'],['k','k','kite'],['g','g','goat'],
+  ['a','short a','cat'],['e','short e','bed'],['i','short i','pig'],['o','short o','dog'],['u','short u','sun'],
+  ['ee','ee','bee'],['oo','oo','moon'],['oh','oh','boat'],['ay','ay','cake'],
+];
+// Words built only from the sounds above: [word, emoji, sounds]
+const PWORDS = [
+  ["bee","🐝",["b","ee"]],["key","🔑",["k","ee"]],["shoe","👟",["sh","oo"]],["egg","🥚",["e","g"]],
+  ["sun","☀️",["s","u","n"]],["map","🗺️",["m","a","p"]],["moon","🌙",["m","oo","n"]],["fish","🐟",["f","i","sh"]],
+  ["ship","🚢",["sh","i","p"]],["sock","🧦",["s","o","k"]],["cat","🐱",["k","a","t"]],["dog","🐶",["d","o","g"]],
+  ["pig","🐷",["p","i","g"]],["bed","🛏️",["b","e","d"]],["bus","🚌",["b","u","s"]],["hat","🎩",["h","a","t"]],
+  ["cake","🍰",["k","ay","k"]],["boat","⛵",["b","oh","t"]],["goat","🐐",["g","oh","t"]],["bat","🦇",["b","a","t"]],
+  ["rat","🐀",["r","a","t"]],["sheep","🐑",["sh","ee","p"]],["soap","🧼",["s","oh","p"]],["leaf","🍃",["l","ee","f"]],
+  ["bell","🔔",["b","e","l"]],["shell","🐚",["sh","e","l"]],["duck","🦆",["d","u","k"]],["bug","🐛",["b","u","g"]],
+  ["frog","🐸",["f","r","o","g"]],["crab","🦀",["k","r","a","b"]],["drum","🥁",["d","r","u","m"]],["snake","🐍",["s","n","ay","k"]],
+  ["spoon","🥄",["s","p","oo","n"]],["tent","⛺",["t","e","n","t"]],["sled","🛷",["s","l","e","d"]],["truck","🚚",["t","r","u","k"]],
+  ["hand","✋",["h","a","n","d"]],["milk","🥛",["m","i","l","k"]],["stop","🛑",["s","t","o","p"]],
+  ["tea","🍵",["t","ee"]],["two","2️⃣",["t","oo"]],["bow","🎀",["b","oh"]],
+  ["pan","🍳",["p","a","n"]],["pen","🖊️",["p","e","n"]],["ten","🔟",["t","e","n"]],["pin","📌",["p","i","n"]],
+  ["lock","🔒",["l","o","k"]],["bag","👜",["b","a","g"]],["mug","☕",["m","u","g"]],["cup","🥤",["k","u","p"]],
+  ["dish","🍽️",["d","i","sh"]],["kiss","💋",["k","i","s"]],["boot","👢",["b","oo","t"]],["soup","🍲",["s","oo","p"]],
+  ["coat","🧥",["k","oh","t"]],["bone","🦴",["b","oh","n"]],["phone","📱",["f","oh","n"]],["road","🛣️",["r","oh","d"]],
+  ["rain","🌧️",["r","ay","n"]],["game","🎮",["g","ay","m"]],["meat","🍖",["m","ee","t"]],["tree","🌳",["t","r","ee"]],
+  ["box","📦",["b","o","k","s"]],["fox","🦊",["f","o","k","s"]],["broom","🧹",["b","r","oo","m"]],["train","🚆",["t","r","ay","n"]],
+  ["plane","✈️",["p","l","ay","n"]],["snail","🐌",["s","n","ay","l"]],["skate","⛸️",["s","k","ay","t"]],["flag","🚩",["f","l","a","g"]],
+  ["clap","👏",["k","l","a","p"]],["lips","👄",["l","i","p","s"]],["gift","🎁",["g","i","f","t"]],["bread","🍞",["b","r","e","d"]],
+  ["clock","🕐",["k","l","o","k"]],["ghost","👻",["g","oh","s","t"]],
+];
+const SOUNDBUF = {};          // sound key -> trimmed AudioBuffer
+let SOUNDS_READY = false, SOUNDS_SAVE_OK = true;
+
+const AUDIO_DB = 'memoryGarden.audio';
+function idb(){
+  return new Promise((res, rej) => {
+    try{
+      const r = indexedDB.open(AUDIO_DB, 2);
+      r.onupgradeneeded = () => {
+        const db = r.result;
+        if(!db.objectStoreNames.contains('sounds')) db.createObjectStore('sounds');
+        if(!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+      };
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    }catch(e){ rej(e); }
+  });
+}
+async function idbPut(k, blob){
+  const db = await idb();
+  return new Promise((res, rej) => { const tx = db.transaction('sounds','readwrite'); tx.objectStore('sounds').put(blob, k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+}
+async function idbDel(k){
+  const db = await idb();
+  return new Promise((res, rej) => { const tx = db.transaction('sounds','readwrite'); tx.objectStore('sounds').delete(k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+}
+async function idbAll(){
+  const db = await idb();
+  return new Promise((res, rej) => {
+    const out = {}, rq = db.transaction('sounds').objectStore('sounds').openCursor();
+    rq.onsuccess = () => { const c = rq.result; if(c){ out[c.key] = c.value; c.continue(); } else res(out); };
+    rq.onerror = () => rej(rq.error);
+  });
+}
+async function decodeBlob(blob){
+  const c = ac(); if(!c) throw new Error('no audio');
+  const data = await blob.arrayBuffer();
+  return await new Promise((res, rej) => { const p = c.decodeAudioData(data, res, rej); if(p && p.catch) p.catch(rej); });
+}
+// Cut the silence before/after, level the volume, add tiny fades so there are no clicks.
+function trimBuffer(buf){
+  const d = buf.getChannelData(0), sr = buf.sampleRate;
+  let peak = 0; for(let i=0;i<d.length;i++){ const v = Math.abs(d[i]); if(v > peak) peak = v; }
+  if(peak < 0.01) return null;                       // nothing heard
+  const th = Math.max(0.015, peak * 0.1);
+  let s = 0; while(s < d.length && Math.abs(d[s]) < th) s++;
+  let e = d.length - 1; while(e > s && Math.abs(d[e]) < th) e--;
+  const pad = Math.floor(sr * 0.03); s = Math.max(0, s - pad); e = Math.min(d.length - 1, e + pad);
+  const len = Math.max(1, e - s + 1), g = Math.min(6, 0.85 / peak);
+  const out = actx.createBuffer(1, len, sr), o = out.getChannelData(0);
+  for(let i=0;i<len;i++) o[i] = d[s + i] * g;
+  const f = Math.floor(Math.min(len / 4, sr * 0.01));
+  for(let i=0;i<f;i++){ o[i] *= i / f; o[len - 1 - i] *= i / f; }
+  return out;
+}
+/* EMBEDDED = this copy runs inside the Claude app (e.g. on iPhone), where the microphone and save file
+   aren't available. BUILT_IN_SOUNDS = speech sounds packed into that copy (WAV data URLs). */
+const EMBEDDED = !!window.MG_EMBEDDED;
+const BUILT_IN_SOUNDS = window.MG_BUILT_IN_SOUNDS || {};
+async function loadSounds(){
+  try{
+    const all = await idbAll();
+    for(const k in all){ try{ const b = trimBuffer(await decodeBlob(all[k])); if(b) SOUNDBUF[k] = b; }catch(e){} }
+  }catch(e){ SOUNDS_SAVE_OK = false; }
+  for(const k in BUILT_IN_SOUNDS){
+    if(SOUNDBUF[k]) continue;                       // a sound recorded on this device wins
+    try{ const b = trimBuffer(await decodeBlob(dataURLToBlob(BUILT_IN_SOUNDS[k]))); if(b) SOUNDBUF[k] = b; }catch(e){}
+  }
+  SOUNDS_READY = true;
+}
+/* ---------- Playing a speech sound ----------
+   iPhone/iPad: sounds made with Web Audio are silenced by the ring/silent switch, and Web Audio can be
+   paused after the spoken voice plays. So on those devices the sounds play through one <audio> element
+   instead (like a video's sound, which the switch doesn't silence). That element is "unlocked" on the
+   first tap, which iOS requires before it will play sounds later on without a tap. */
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const USE_EL = IS_IOS || !!window.MG_FORCE_AUDIO_ELEMENT;
+const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQAAAAA=';
+let SOUND_EL = null, soundElReady = false;
+const WAV_URL = {};
+function unlockAudio(){
+  try{ if(navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; }catch(e){}
+  try{ const c = ac(); if(c && c.state !== 'running') c.resume().catch(()=>{}); }catch(e){}
+  if(!USE_EL || soundElReady) return;
+  try{
+    if(!SOUND_EL){ SOUND_EL = new Audio(); SOUND_EL.setAttribute('playsinline', ''); SOUND_EL.preload = 'auto'; }
+    SOUND_EL.src = SILENT_WAV;
+    const pr = SOUND_EL.play();
+    if(pr && pr.then) pr.then(() => { soundElReady = true; }).catch(() => {});
+    else soundElReady = true;
+  }catch(e){}
+}
+['pointerdown','touchend','click','keydown'].forEach(ev => document.addEventListener(ev, unlockAudio, true));
+// Turn a decoded sound into a WAV file the <audio> element can play
+function wavURL(k){
+  if(WAV_URL[k]) return WAV_URL[k];
+  const b = SOUNDBUF[k]; if(!b) return null;
+  const pcm = b.getChannelData(0), sr = b.sampleRate, ab = new ArrayBuffer(44 + pcm.length * 2), v = new DataView(ab);
+  const w = (o, str) => { for(let i=0;i<str.length;i++) v.setUint8(o + i, str.charCodeAt(i)); };
+  w(0,'RIFF'); v.setUint32(4, 36 + pcm.length * 2, true); w(8,'WAVE'); w(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40, pcm.length * 2, true);
+  for(let i=0;i<pcm.length;i++){ const x = Math.max(-1, Math.min(1, pcm[i])); v.setInt16(44 + i*2, x < 0 ? x * 0x8000 : x * 0x7FFF, true); }
+  return WAV_URL[k] = URL.createObjectURL(new Blob([ab], {type:'audio/wav'}));
+}
+function playSoundWebAudio(k){
+  return new Promise(res => {
+    const c = ac(), b = SOUNDBUF[k];
+    if(!c || !b) return res();
+    let done = false; const fin = () => { if(!done){ done = true; res(); } };
+    setTimeout(fin, b.duration * 1000 + 600);
+    const go = () => {
+      try{ const src = c.createBufferSource(); src.buffer = b; src.connect(c.destination); src.onended = fin; src.start(); }catch(e){ fin(); }
+    };
+    if(c.state !== 'running') c.resume().then(go, go); else go();
+  });
+}
+function playSound(k){
+  const b = SOUNDBUF[k];
+  if(!b || (P && P.settings.muted)) return Promise.resolve();
+  if(!(USE_EL && SOUND_EL && soundElReady)) return playSoundWebAudio(k);
+  return new Promise(res => {
+    let done = false;
+    const fin = () => { if(!done){ done = true; SOUND_EL.onended = null; SOUND_EL.onerror = null; res(); } };
+    const url = wavURL(k); if(!url) return res();
+    SOUND_EL.onended = fin; SOUND_EL.onerror = () => { done || playSoundWebAudio(k).then(fin); };
+    setTimeout(fin, b.duration * 1000 + 800);
+    try{
+      SOUND_EL.src = url; SOUND_EL.currentTime = 0;
+      const pr = SOUND_EL.play();
+      if(pr && pr.catch) pr.catch(() => { if(!done) playSoundWebAudio(k).then(fin); });
+    }catch(e){ playSoundWebAudio(k).then(fin); }
+  });
+}
+const recCount = () => PHONEMES.filter(p => SOUNDBUF[p[0]]).length;
+const usableWords = () => PWORDS.filter(w => w[2].every(p => SOUNDBUF[p]));
+
+/* ---------- Recording studio (grown-ups) ---------- */
+let recording = false;
+function openStudio(){
+  ['modal','manage','needVoice','editor'].forEach(id => $(id).classList.remove('on'));
+  renderStudio(); $('studio').classList.add('on');
+}
+function renderStudio(){
+  $('studioCount').textContent = EMBEDDED
+    ? `${recCount()} of ${PHONEMES.length} sounds built in (recorded on your computer). Recording isn't available inside the Claude app.`
+    : `${recCount()} of ${PHONEMES.length} sounds recorded.`;
+  $('studioList').innerHTML = PHONEMES.map(([k, label, ex]) => `
+    <div class="row" data-k="${k}">
+      <div><b style="font-size:18px">/${label}/</b> <span style="color:#7B8794">as in <i>${ex}</i></span></div>
+      <div style="display:flex;gap:8px;align-items:center;flex:none">
+        <span style="width:22px">${SOUNDBUF[k] ? '✅' : ''}</span>
+        <button class="btn" data-act="play" ${SOUNDBUF[k] ? '' : 'disabled style="opacity:.4"'}>▶️ Play</button>
+        ${EMBEDDED ? '' : `<button class="btn pri" data-act="rec">🎙️ ${SOUNDBUF[k] ? 'Redo' : 'Record'}</button>`}
+      </div>
+    </div>`).join('');
+}
+function studioMsg(text, bad){ const m = $('studioMsg'); m.textContent = text; m.style.color = bad ? '#8A2E2E' : '#46525E'; }
+async function recordPhoneme(k, btn){
+  if(recording) return;
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined'){
+    studioMsg("This browser can't use the microphone here. Try opening the game in Chrome or Edge.", true); return;
+  }
+  recording = true; ac();
+  let stream;
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:true, autoGainControl:true}});
+  }catch(e){
+    recording = false;
+    studioMsg("The microphone wasn't allowed. Click the camera/microphone icon in the address bar, allow the microphone, then try again.", true);
+    return;
+  }
+  try{
+    const rec = new MediaRecorder(stream), chunks = [];
+    rec.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
+    const stopped = new Promise(r => rec.onstop = r);
+    btn.textContent = '🔴 Say it now…'; btn.classList.add('warn'); btn.classList.remove('pri');
+    studioMsg('Recording… say the sound once.');
+    rec.start(); await wait(1700); rec.stop(); await stopped;
+    const blob = new Blob(chunks, {type: rec.mimeType || 'audio/webm'});
+    const buf = trimBuffer(await decodeBlob(blob));
+    if(!buf){ studioMsg("I didn't hear anything. Move closer to the microphone and try again.", true); }
+    else{
+      SOUNDBUF[k] = buf;
+      try{ await idbPut(k, blob); studioMsg('Got it! Listen back with ▶️ Play, or tap Redo.'); store.savedAt = Date.now(); saveLocalOnly(); scheduleFileWrite(); }
+      catch(e){ SOUNDS_SAVE_OK = false; studioMsg("Recorded, but this browser couldn't save it for next time. Try Chrome or Edge.", true); }
+      playSound(k);
+    }
+  }catch(e){ studioMsg('Something went wrong with that recording. Please try again.', true); }
+  finally{ stream.getTracks().forEach(tr => tr.stop()); recording = false; renderStudio(); }
+}
+
+/* =====================================================================
+   ROBOT TALK — blending. The robot says the separate sounds
+   (/s/ /u/ /n/) and she taps the picture they make.
+   ===================================================================== */
+async function robotSay(t){
+  const bot = document.querySelector('.robot');
+  for(let i=0;i<R.q.target[2].length;i++){
+    if(i) await pause(320, t);
+    if(bot){ bot.classList.remove('talk'); void bot.offsetWidth; bot.classList.add('talk'); }
+    await playSound(R.q.target[2][i]);
+    if(t !== token) throw 'cancel';
+  }
+}
+IMPL.robot = {
+  async round(t){
+    const lvl = R.span;
+    const cfg = ({1:{n:[2],c:2}, 2:{n:[3],c:3}, 3:{n:[3],c:4}, 4:{n:[3,4],c:4}, 5:{n:[3,4],c:4,hard:true}})[lvl];
+    const pool = usableWords();
+    let cand = pool.filter(w => cfg.n.includes(w[2].length));
+    if(!cand.length) cand = pool;
+    const target = freshPick(cand, w => w[0]);
+    let others = shuffle(pool.filter(w => w[0] !== target[0]));
+    if(cfg.hard) others.sort((a, b) => (b[2][0] === target[2][0]) - (a[2][0] === target[2][0]));   // same first sound first
+    else others.sort((a, b) => (b[2].length === target[2].length) - (a[2].length === target[2].length));
+    R.q = {target, opts:shuffle([target, ...others.slice(0, cfg.c - 1)])};
+
+    const b = $('board'); b.innerHTML = '';
+    const area = document.createElement('div'); area.className = 'trainArea';
+    area.innerHTML = '<div class="robot">🤖</div>';
+    const grid = document.createElement('div'); grid.className = 'choices';
+    grid.style.gridTemplateColumns = `repeat(${R.q.opts.length},1fr)`;
+    grid.style.width = `min(92vw, ${R.q.opts.length * 140}px)`;
+    R.q.opts.forEach(([w, e]) => {
+      const c = document.createElement('button'); c.className = 'choice'; c.dataset.w = w; c.textContent = e; c.setAttribute('aria-label', w);
+      c.addEventListener('pointerdown', ev => { ev.preventDefault(); tapRobot(w, c); });
+      grid.appendChild(c);
+    });
+    area.appendChild(grid); b.appendChild(area);
+    b.appendChild(replayRow(() => robotSay(token)));
+    setStatus('listen'); await pause(200, t);
+    if(R.round === 1){ await speak('Listen to the robot. Which picture is it saying?', t); await pause(250, t); }
+    await robotSay(t);
+    setStatus('turn'); lock(false);
+  },
+  async answer(t){
+    const el = choiceEl(R.q.target[0]);
+    document.querySelectorAll('.choice').forEach(c => c.classList.add('used'));
+    if(el){ el.classList.remove('used'); el.classList.add('hint'); }
+    await robotSay(t); await pause(250, t);
+    await speak(R.q.target[0] + '!', t);
+  }
+};
+function tapRobot(w, el){
+  if(!R || R.locked) return;
+  if(w === R.q.target[0]){ el.classList.add('hint'); R.winWord = w; win(); } else lose();
+}
+
+/* =====================================================================
+   SOUND BOXES — segmenting. She hears a word, says it slowly, and pushes
+   one counter into a box for each sound, then taps the check mark.
+   ===================================================================== */
+const MAX_BOXES = 5;   // always show 5 boxes so the number of boxes doesn't give the answer away
+function renderBoxes(filled, litIndex){
+  const row = document.querySelector('.sboxes'); if(!row) return;
+  [...row.children].forEach((bx, i) => {
+    bx.textContent = i < filled ? '🔵' : '';
+    bx.classList.toggle('lit', i === litIndex);
+  });
+}
+async function boxesModel(t){
+  // light each box and play its sound
+  const ph = R.q.target[2];
+  for(let i=0;i<ph.length;i++){
+    if(i) await pause(250, t);
+    renderBoxes(i + 1, i);
+    await playSound(ph[i]);
+    if(t !== token) throw 'cancel';
+  }
+  renderBoxes(ph.length, -1);
+}
+IMPL.boxes = {
+  async round(t){
+    const lvl = R.span;
+    const sizes = ({1:[2,3], 2:[3], 3:[3,4], 4:[4]})[lvl];
+    const pool = usableWords();
+    let cand = pool.filter(w => sizes.includes(w[2].length));
+    if(!cand.length) cand = pool;
+    const target = freshPick(cand, w => w[0]);
+    R.q = {target, taps:0};
+
+    const b = $('board'); b.innerHTML = '';
+    const wrap = document.createElement('div'); wrap.className = 'drumWrap';
+    let boxes = ''; for(let i=0;i<MAX_BOXES;i++) boxes += '<div class="sbox"></div>';
+    wrap.innerHTML = `<div class="stage small"><span class="a">${target[1]}</span></div><div class="sboxes">${boxes}</div>`;
+    const counter = document.createElement('button'); counter.className = 'bigBtn counter'; counter.textContent = '🔵'; counter.setAttribute('aria-label','Counter');
+    counter.addEventListener('pointerdown', ev => {
+      ev.preventDefault(); if(!R || R.locked) return;
+      if(R.q.taps < MAX_BOXES){ R.q.taps++; renderBoxes(R.q.taps, -1); tone(659, 0.08, 'sine', 0.06); }
+    });
+    wrap.appendChild(counter);
+    const clear = document.createElement('button'); clear.className = 'bigBtn'; clear.textContent = '↩️'; clear.setAttribute('aria-label','Start again');
+    clear.addEventListener('click', () => { if(!R || R.locked) return; R.q.taps = 0; renderBoxes(0, -1); });
+    const done = document.createElement('button'); done.className = 'bigBtn go'; done.textContent = '✔️'; done.setAttribute('aria-label','Done');
+    done.addEventListener('click', async () => {
+      if(!R || R.locked || !R.q.taps) return;
+      if(R.q.taps === R.q.target[2].length){
+        const t2 = token; lock(true);
+        try{ renderBoxes(0, -1); await boxesModel(t2); R.winWord = R.q.target[0]; win(); }catch(e){}
+      } else lose();
+    });
+    wrap.appendChild(replayRow(() => speak(R.q.target[0], token), [clear, done]));
+    b.appendChild(wrap);
+    setStatus('listen'); await pause(200, t);
+    if(R.round === 1){ await speak('Say the word slowly. Tap a blue counter for each sound. Then tap the check mark. Listen.', t); await pause(250, t); }
+    await speak(target[0], t);
+    setStatus('turn'); lock(false);
+  },
+  async answer(t){
+    renderBoxes(0, -1);
+    await speak(R.q.target[0], t); await pause(200, t);
+    await boxesModel(t); await pause(300, t);
+    const n = R.q.target[2].length;
+    await speak(`${NUM_WORD[n]} sounds.`, t);
+  }
+};
+
+/* =====================================================================
+   LETTER GAMES — connect sounds to letters (orthographic processing).
+   Both use the grown-up's recorded speech sounds.
+   Letters are shown in Andika, a font designed for beginning readers
+   (simple "a" and "g", clearly different b/d/p/q).
+   ===================================================================== */
+// Each letter (or letter pair) and the recorded sound it stands for.
+const LETTER_SOUNDS = [
+  // [shown, sound key, example word]
+  ['m','m','moon'],['s','s','sun'],['a','a','apple'],['t','t','top'],['p','p','pig'],['i','i','in'],['n','n','nose'],
+  ['c','k','cat'],['o','o','octopus'],['d','d','dog'],['g','g','goat'],['u','u','up'],['h','h','hat'],['b','b','bat'],
+  ['e','e','egg'],['f','f','fish'],['l','l','leaf'],['r','r','rat'],
+  ['sh','sh','ship'],['ee','ee','bee'],['oo','oo','moon'],
+];
+// Letters that look or sound alike. Used as the hard wrong answers at higher levels.
+const LETTER_CONFUSE = {b:['d','p','q'], d:['b','p','q'], p:['q','b','d'], m:['n','w'], n:['m','h','u'], u:['n','a'],
+  i:['e','l','j'], e:['i','a'], a:['u','e','o'], o:['a','u','c'], c:['o','e'], h:['n','b'], f:['t','l'], t:['f','l'], l:['i','t'],
+  g:['q','p'], s:['z','c'], r:['n'], sh:['s','h','ch'], ee:['e','oo'], oo:['o','ee']};
+// Wrong answers are drawn from the letters these games teach, so she isn't shown letters she hasn't met.
+const ALL_LETTERS = 'mstapincodguhbeflr'.split('');
+const usableLetters = () => LETTER_SOUNDS.filter(l => SOUNDBUF[l[1]]);
+
+function letterTile(text, cls){
+  const b = document.createElement('button'); b.className = 'ltile' + (cls ? ' ' + cls : ''); b.textContent = text; b.dataset.l = text;
+  b.setAttribute('aria-label', 'letter ' + text);
+  return b;
+}
+function ltileEl(l){ return document.querySelector(`.ltile[data-l="${l}"]:not(.used)`) || document.querySelector(`.ltile[data-l="${l}"]`); }
+
+/* ---------- Letter Sounds: hear a sound, tap its letter ----------
+   From level 2 some rounds turn it around: she sees a letter and finds the
+   picture that starts with its sound, so the skill works both ways. */
+// Pictures that start with this letter's sound AND are spelled with it (so "c" gets cat, not key).
+const picWordsFor = l => (FIRST_SOUNDS[l[1]] || []).filter(w => w[0].startsWith(l[0]));
+IMPL.letters = {
+  async round(t){
+    const lvl = R.span;
+    const picLetters = lvl >= 2 ? usableLetters().filter(l => picWordsFor(l).length) : [];
+    if(picLetters.length >= 3 && Math.random() < 0.4){ await letterPicRound(t, lvl, picLetters); return; }
+    const nChoices = ({1:2, 2:3, 3:4, 4:4, 5:4})[lvl];
+    let pool = usableLetters().filter(l => l[0].length === 1 || lvl >= 5);
+    if(lvl >= 5){ const pairs = pool.filter(l => l[0].length === 2); if(pairs.length && Math.random() < 0.5) pool = pairs; }
+    const target = freshPick(pool, l => l[0]);
+    // wrong answers: very different letters at first, look-alikes/sound-alikes from level 4
+    const used = new Set([target[0]]), dist = [];
+    if(lvl >= 4) for(const c of shuffle(LETTER_CONFUSE[target[0]] || [])){ if(dist.length < nChoices - 1 && !used.has(c)){ dist.push(c); used.add(c); } }
+    const far = shuffle(ALL_LETTERS.filter(c => !used.has(c) && !(LETTER_CONFUSE[target[0]] || []).includes(c) && !(target[0].length === 2 && target[0].includes(c))));
+    while(dist.length < nChoices - 1 && far.length){ const c = far.pop(); dist.push(c); used.add(c); }
+    const examples = picWordsFor(target);
+    R.q = {mode:'hear', target, opts:shuffle([target[0], ...dist]), example: examples.length ? pick(examples)[0] : target[2]};
+
+    const b = $('board'); b.innerHTML = '';
+    const area = document.createElement('div'); area.className = 'trainArea';
+    area.innerHTML = '<div class="speaker">🔈</div>';
+    const row = document.createElement('div'); row.className = 'ltray big';
+    R.q.opts.forEach(l => {
+      const tile = letterTile(l);
+      tile.addEventListener('pointerdown', ev => { ev.preventDefault(); tapLetter(l, tile); });
+      row.appendChild(tile);
+    });
+    area.appendChild(row); b.appendChild(area);
+    b.appendChild(replayRow(() => playLetter(token)));
+    setStatus('listen'); await pause(200, t);
+    if(R.round === 1){ await speak('Listen to the sound. Tap the letter that makes it.', t); await pause(250, t); }
+    await playLetter(t);
+    setStatus('turn'); lock(false);
+  },
+  async answer(t){
+    if(R.q.mode === 'pic'){
+      const el = choiceEl(R.q.answer[0]);
+      document.querySelectorAll('.choice').forEach(c => c.classList.add('used'));
+      if(el){ el.classList.remove('used'); el.classList.add('hint'); }
+      await speak(`${R.q.answer[0]} starts with`, t); await pause(150, t);
+      await playSound(R.q.target[1]); await pause(300, t);
+      await speak(`${R.q.answer[0]}.`, t);
+      return;
+    }
+    const el = ltileEl(R.q.target[0]);
+    document.querySelectorAll('.ltile').forEach(x => x.classList.add('dim'));
+    if(el){ el.classList.remove('dim'); el.classList.add('right'); }
+    await speak('This letter says', t); await pause(150, t);
+    await playSound(R.q.target[1]); await pause(350, t);
+    await speak(`as in ${R.q.example}.`, t);
+  }
+};
+async function letterPicRound(t, lvl, letters){
+  const target = freshPick(letters, l => l[0]);
+  const answer = freshPick(picWordsFor(target), w => 'pic:' + w[0]);
+  const n = ({2:3, 3:3, 4:4, 5:4})[lvl] || 3;
+  // wrong pictures: other first sounds, never one that starts with the same letter;
+  // sounds that are easy to mix up are kept out until level 4
+  const avoid = new Set([target[1], ...(lvl <= 3 ? (CONFUSE[target[1]] || []) : [])]);
+  const dist = [];
+  for(const k of shuffle(Object.keys(FIRST_SOUNDS).filter(k => !avoid.has(k)))){
+    if(dist.length >= n - 1) break;
+    const c = shuffle(FIRST_SOUNDS[k]).find(w => w[0][0] !== target[0][0]);
+    if(c) dist.push(c);
+  }
+  R.q = {mode:'pic', target, answer, opts:shuffle([answer, ...dist])};
+
+  const b = $('board'); b.innerHTML = '';
+  const area = document.createElement('div'); area.className = 'trainArea';
+  area.innerHTML = `<div class="ltray big"><div class="ltile" style="pointer-events:none;display:flex;align-items:center;justify-content:center">${esc(target[0])}</div></div>`;
+  const grid = document.createElement('div'); grid.className = 'choices';
+  grid.style.gridTemplateColumns = `repeat(${R.q.opts.length},1fr)`;
+  grid.style.width = `min(92vw, ${R.q.opts.length * 140}px)`;
+  R.q.opts.forEach(([w, e]) => {
+    const c = document.createElement('button'); c.className = 'choice'; c.dataset.w = w; c.textContent = e; c.setAttribute('aria-label', w);
+    c.addEventListener('pointerdown', ev => { ev.preventDefault(); tapLetterPic(w, c); });
+    grid.appendChild(c);
+  });
+  area.appendChild(grid); b.appendChild(area);
+  const present = async tt => {
+    await speak('Which picture starts with this sound?', tt); await pause(150, tt);
+    await playSound(target[1]); if(tt !== token) throw 'cancel';
+    await pause(300, tt); await presentChoices(tt);
+  };
+  b.appendChild(replayRow(() => present(token)));
+  setStatus('listen'); await pause(200, t);
+  await present(t);
+  setStatus('turn'); lock(false);
+}
+function tapLetterPic(w, el){
+  if(!R || R.locked) return;
+  if(w === R.q.answer[0]){ el.classList.add('hint'); R.winWord = w; win(); } else lose();
+}
+async function playLetter(t){
+  const sp = document.querySelector('.speaker');
+  if(sp){ sp.textContent = '🔊'; sp.classList.remove('talk'); void sp.offsetWidth; sp.classList.add('talk'); }
+  await playSound(R.q.target[1]);
+  if(sp) sp.textContent = '🔈';
+  if(t !== token) throw 'cancel';
+}
+async function tapLetter(l, el){
+  if(!R || R.locked) return;
+  if(l === R.q.target[0]){
+    el.classList.add('right');
+    const t = token; lock(true);
+    try{ await playSound(R.q.target[1]); if(t === token) win(); }catch(e){}
+  } else lose();
+}
+
+/* ---------- Build It: hear a word, put the letters in the sound boxes ---------- */
+// One box per SOUND. Each part is the letter(s) for that sound.
+const BUILD_WORDS = [
+  // level 1–2: 3 sounds, one letter each
+  ["sun","☀️",["s","u","n"]],["map","🗺️",["m","a","p"]],["cat","🐱",["c","a","t"]],["dog","🐶",["d","o","g"]],
+  ["pig","🐷",["p","i","g"]],["bed","🛏️",["b","e","d"]],["bus","🚌",["b","u","s"]],["hat","🎩",["h","a","t"]],
+  ["bat","🦇",["b","a","t"]],["rat","🐀",["r","a","t"]],["bug","🐛",["b","u","g"]],
+  ["pan","🍳",["p","a","n"]],["pen","🖊️",["p","e","n"]],["ten","🔟",["t","e","n"]],["pin","📌",["p","i","n"]],
+  ["bag","👜",["b","a","g"]],["mug","☕",["m","u","g"]],["cup","🥤",["c","u","p"]],["ram","🐏",["r","a","m"]],
+  // two letters, one sound
+  ["fish","🐟",["f","i","sh"]],["ship","🚢",["sh","i","p"]],["moon","🌙",["m","oo","n"]],["sheep","🐑",["sh","ee","p"]],["bee","🐝",["b","ee"]],
+  ["dish","🍽️",["d","i","sh"]],["boot","👢",["b","oo","t"]],["tree","🌳",["t","r","ee"]],
+  // 4 sounds
+  ["frog","🐸",["f","r","o","g"]],["crab","🦀",["c","r","a","b"]],["drum","🥁",["d","r","u","m"]],["spoon","🥄",["s","p","oo","n"]],
+  ["tent","⛺",["t","e","n","t"]],["sled","🛷",["s","l","e","d"]],["hand","✋",["h","a","n","d"]],["milk","🥛",["m","i","l","k"]],
+  ["stop","🛑",["s","t","o","p"]],["flag","🚩",["f","l","a","g"]],["clap","👏",["c","l","a","p"]],["lips","👄",["l","i","p","s"]],
+  ["gift","🎁",["g","i","f","t"]],["fist","✊",["f","i","s","t"]],["broom","🧹",["b","r","oo","m"]],
+  // 5 sounds
+  ["shrimp","🦐",["sh","r","i","m","p"]],
+  // "ck", "ll", "ss" at the end: two letters, one sound
+  ["duck","🦆",["d","u","ck"]],["sock","🧦",["s","o","ck"]],["truck","🚚",["t","r","u","ck"]],
+  ["lock","🔒",["l","o","ck"]],["clock","🕐",["c","l","o","ck"]],["brick","🧱",["b","r","i","ck"]],
+  ["bell","🔔",["b","e","ll"]],["shell","🐚",["sh","e","ll"]],["kiss","💋",["k","i","ss"]],["dress","👗",["d","r","e","ss"]],
+];
+const GRAPHEME_SOUND = {c:'k', k:'k', ck:'k', ll:'l', ss:'s'};
+const soundOf = g => GRAPHEME_SOUND[g] || g;
+const buildUsable = () => BUILD_WORDS.filter(w => w[2].every(g => SOUNDBUF[soundOf(g)]));
+function buildLevelOK(w, lvl){
+  const n = w[2].length, digraph = w[2].some(g => g.length === 2), ck = w[2].some(g => ['ck','ll','ss'].includes(g));   // doubled endings wait for the top level
+  if(lvl === 1) return n === 3 && !digraph;
+  if(lvl === 2) return n <= 3 && !ck;
+  if(lvl === 3) return (n === 4 && !ck) || (n === 3 && digraph && !ck);
+  return true;
+}
+function renderBuildBoxes(){
+  const row = document.querySelector('.sboxes'); if(!row) return;
+  [...row.children].forEach((bx, i) => {
+    const g = R.q.placed[i];
+    bx.textContent = g || '';
+    bx.classList.toggle('letter', !!g);
+  });
+}
+async function sayBuildWord(t){ await speak(R.q.target[0], t); }
+IMPL.build = {
+  async round(t){
+    const lvl = R.span;
+    const pool = buildUsable();
+    let cand = pool.filter(w => buildLevelOK(w, lvl));
+    if(!cand.length) cand = pool;
+    const target = freshPick(cand, w => w[0]);
+    // wrong tiles: far-apart letters at level 1–2, look-alikes/sound-alikes from level 3
+    const parts = target[2], need = new Set(parts), extra = [];
+    const nExtra = ({1:2, 2:3, 3:3, 4:4})[lvl];
+    if(lvl >= 3) for(const g of shuffle(parts)) for(const c of (LETTER_CONFUSE[g] || [])){ if(extra.length < nExtra && !need.has(c) && !extra.includes(c)) extra.push(c); }
+    const alike = new Set(lvl >= 3 ? [] : parts.flatMap(g => LETTER_CONFUSE[g] || []));   // keep look-alikes out at the easy levels
+    for(const c of shuffle(ALL_LETTERS)){ if(extra.length >= nExtra) break; if(!need.has(c) && !extra.includes(c) && !parts.join('').includes(c) && !alike.has(c)) extra.push(c); }
+    R.q = {target, placed:[], tray:shuffle([...parts, ...extra])};
+
+    const b = $('board'); b.innerHTML = '';
+    const wrap = document.createElement('div'); wrap.className = 'drumWrap';
+    let boxes = ''; for(let i=0;i<parts.length;i++) boxes += '<div class="sbox"></div>';
+    wrap.innerHTML = `<div class="stage small"><span class="a">${target[1]}</span></div><div class="sboxes">${boxes}</div><div class="builtWord" id="builtWord"></div>`;
+    const tray = document.createElement('div'); tray.className = 'ltray';
+    R.q.tray.forEach(g => {
+      const tile = letterTile(g);
+      tile.addEventListener('pointerdown', ev => { ev.preventDefault(); tapBuild(g, tile); });
+      tray.appendChild(tile);
+    });
+    wrap.appendChild(tray);
+    wrap.appendChild(replayRow(() => sayBuildWord(token)));
+    b.appendChild(wrap);
+    setStatus('listen'); await pause(200, t);
+    if(R.round === 1){ await speak('Listen to the word. Tap the letters for each sound, in order.', t); await pause(250, t); }
+    await sayBuildWord(t);
+    setStatus('turn'); lock(false);
+  },
+  async answer(t){
+    R.q.placed = []; renderBuildBoxes();
+    document.querySelectorAll('.ltile').forEach(x => { x.classList.remove('used'); x.classList.add('dim'); });
+    await speak(R.q.target[0], t); await pause(200, t);
+    for(const g of R.q.target[2]){
+      const el = ltileEl(g); if(el){ el.classList.remove('dim'); el.classList.add('used'); }
+      R.q.placed.push(g); renderBuildBoxes();
+      await playSound(soundOf(g)); await pause(300, t);
+    }
+    $('builtWord').textContent = R.q.target[0];
+    await speak(R.q.target[0], t);
+  }
+};
+async function tapBuild(g, el){
+  if(!R || R.locked || el.classList.contains('used')) return;
+  const want = R.q.target[2][R.q.placed.length];
+  if(g !== want){ lose(); return; }
+  el.classList.add('used'); R.q.placed.push(g); renderBuildBoxes();
+  const t = token;
+  if(R.q.placed.length < R.q.target[2].length){ playSound(soundOf(g)); return; }
+  lock(true);
+  try{
+    await playSound(soundOf(g)); await pause(200, t);
+    $('builtWord').textContent = R.q.target[0];
+    await speak(R.q.target[0], t);
+    win();
+  }catch(e){}
+}
+
+/* ---------- wiring for the studio ---------- */
+$('openStudio').addEventListener('click', openStudio);
+$('closeStudio').addEventListener('click', () => { $('studio').classList.remove('on'); if(P) renderHome(); });
+holdToOpen($('nvStudio'), openStudio);
+$('studioList').addEventListener('click', e => {
+  const btn = e.target.closest('button'); if(!btn) return;
+  const k = btn.closest('.row').dataset.k;
+  if(btn.dataset.act === 'play'){ ac(); playSound(k); }
+  else recordPhoneme(k, btn);
+});
+const SOUNDS_PROMISE = loadSounds();
+
+$('nvHome').addEventListener('click', () => { $('needVoice').classList.remove('on'); });
+$('nvOn').addEventListener('click', () => {
+  if(!P) return;
+  P.settings.muted = false; P.settings.voice = true; save(); renderMute();
+  $('needVoice').classList.remove('on'); ac();
+  startGame($('nvOn').dataset.game);
+});
+
+/* ---------- Outcomes ---------- */
+async function win(){
+  const t = token; lock(true);
+  R.results[R.round-1] = true; R.correct++; P[R.cur] = earned(R.cur) + 1; save();
+  R.maxSpan = Math.max(R.maxSpan, R.span);
+  R.okRun++; R.missRun = 0;
+  chime(); say(R.winWord ? R.winWord + '!' : PRAISE[Math.floor(Math.random()*PRAISE.length)]); R.winWord = null;
+  const p = document.createElement('div'); p.className = 'pop'; p.textContent = CUR[R.cur].e; document.body.appendChild(p);
+  setTimeout(()=>p.remove(), 1200);
+  if(R.okRun >= 2 && R.span < R.def.maxLevel){ R.span++; R.okRun = 0; }
+  renderDots();
+  try{ await pause(900, t); nextRound(); }catch(e){}
+}
+
+async function lose(){
+  const t = token; lock(true);
+  R.results[R.round-1] = false; R.missRun++; R.okRun = 0;
+  softTone(); renderDots();
+  try{
+    if(R.def.needsVoice) await speak("Let's listen again.", t);
+    else { sayNext("Let's look again."); await pause(600, t); }
+    if(IMPL[R.game]){
+      await IMPL[R.game].answer(t);
+    } else if(R.game === 'parade'){
+      renderSlots(R.expected.length);
+      for(let i=0;i<R.expected.length;i++){
+        const a = R.expected[i];
+        const c = document.querySelector(`.choice[data-a="${a}"]`);
+        if(c){ c.classList.remove('used'); c.classList.add('hint'); }
+        fillSlot(i, ANIMALS[a][0]);
+        await Promise.all([sayAsync(ANIMALS[a][1]), wait(750)]); if(t !== token) throw 'cancel';
+        if(c) c.classList.remove('hint');
+      }
+    } else {
+      renderSlots(R.expected.length);
+      for(let i=0;i<R.expected.length;i++){
+        const el = tileEl(R.expected[i]);
+        el.classList.add('lit'); tone(SCALE[R.expected[i] % SCALE.length], 0.25, 'sine', 0.08);
+        fillSlot(i, R.game==='bunny' ? '🐰' : '✨');
+        await pause(550, t); el.classList.remove('lit'); await pause(200, t);
+      }
+    }
+    if(R.missRun >= 2 && R.span > R.def.minLevel){ R.span--; R.missRun = 0; }
+    await pause(500, t);
+    nextRound();
+  }catch(e){}
+}
+
+function finish(){
+  const g = R.game, rec = gameRec(g);
+  rec.level = R.span; rec.best = Math.max(rec.best||0, R.maxSpan); rec.sessions = (rec.sessions||0) + 1;
+  P.history.unshift({d:Date.now(), g, rounds:R.total, correct:R.correct, best:R.maxSpan, endLevel:R.span});
+  P.history = P.history.slice(0, 400);
+  save();
+  const bs = $('bigStars'); bs.innerHTML = '';
+  const cur = CUR[R.cur];
+  for(let i=0;i<R.correct;i++){ const s = document.createElement('span'); s.textContent=cur.e; s.style.animationDelay=(i*0.12)+'s'; bs.appendChild(s); }
+  if(R.correct === 0){ bs.innerHTML = '<span>🌱</span>'; }
+  show('done'); chime();
+  let line = R.correct ? `All done! You got ${plural(R.correct, cur.one)}!` : 'All done! Good practicing!';
+  // lanterns: a new one lit, or the game started glowing
+  const before = R.lanBefore, after = lanternInfo(g);
+  if(after.glow && !before.glow){ line += ` ${gameName(g)} is glowing!`; setTimeout(chime, 900); }
+  else if(after.lit > before.lit){ line += after.lit - before.lit > 1 ? ' You lit new lanterns!' : ' You lit a new lantern!'; }
+  if(checkUnlocks() || GROUPS.filter(groupOpen).length > R.openBefore) line += ' Pip has big news!';
+  line += ' ' + renderDoneWorld(R.correct * 0.12 + 0.3, g);
+  sayNext(line.trim());
+}
+
+function goHome(){ token++; R = null; stopSpeech(); renderHome(); show('home'); playQueuedStory(renderHome); }
+$('homeBtn').addEventListener('click', goHome);
+$('doneHome').addEventListener('click', goHome);
+$('doneAgain').addEventListener('click', () => startGame(lastGame || 'fire'));
+
+/* =====================================================================
+   PIP'S JOURNEY — three worlds, three rewards, lanterns and a story.
+   The games are in three groups, and each group earns its own reward,
+   which is spent only in its own world: easy games earn stars for the
+   garden, medium games earn shells for the ocean, and hard games earn
+   moon gems for space.
+   A world has five areas, shown one at a time like pages of a sticker
+   book. Faint outlines show what belongs in an area; tapping one fills
+   it in if there is enough to pay for it, or makes it the thing she is
+   saving for. Finishing an area opens the next one.
+   LANTERNS: every game has a target level. A game glows once she gets a
+   right answer at that level in two separate games. The next group of
+   games opens when the world before has its first two areas filled AND
+   every game in the group before is glowing. Lanterns never go out and
+   a group never locks again. Games a player had already played before
+   this version stay open.
+   STORY: Pip the firefly tells short story moments, read aloud with each
+   word lighting up, when an area or a group opens.
+   Saved per player:
+     P.stars / P.shells / P.gems   rewards earned (never reduced)
+     P.world  = {v:2, theme, got:{<world>:{"a-i":{x,y,s}}}, goal:{<world>:"a-i"}, view:{<world>:a}}
+     P.opened = {medium:true, hard:true}        groups opened (never relock)
+     P.glowed = {<game>:1}                      games that have glowed (sticky)
+     P.lantern = {<game>:{target, glow}}        grown-up changes
+     P.story  = {seen:{<key>:time}, queue:[<key>]}
+   Spending never lowers the totals: spendable = earned - cost of things got.
+   ===================================================================== */
+const CUR = {
+  stars: {e:'⭐', one:'star',     many:'stars'},
+  shells:{e:'🐚', one:'shell',    many:'shells'},
+  gems:  {e:'💎', one:'moon gem', many:'moon gems'},
+};
+const GROUPS = [
+  {id:'easy',   cur:'stars',  world:'garden', games:['fire','parade','rhyme']},
+  {id:'medium', cur:'shells', world:'ocean',  games:['bunny','drum','train']},
+  {id:'hard',   cur:'gems',   world:'space',  games:['robot','boxes','letters','build']},
+];
+const groupOf = g => GROUPS.find(x => x.games.includes(g)) || GROUPS[0];
+const groupForWorld = w => GROUPS.find(x => x.world === w) || GROUPS[0];
+const curOf = world => CUR[groupForWorld(world).cur];
+const earned = c => Math.max(0, Number(P[c]) || 0);
+
+const SPACE_DOTS = 'radial-gradient(circle at 12% 20%,#fff 0 1.5px,transparent 2px),radial-gradient(circle at 70% 12%,#fff 0 1px,transparent 1.5px),' +
+  'radial-gradient(circle at 40% 60%,#fff 0 1px,transparent 1.5px),radial-gradient(circle at 85% 70%,#fff 0 1.5px,transparent 2px),' +
+  'radial-gradient(circle at 25% 85%,#fff 0 1px,transparent 1.5px),radial-gradient(circle at 55% 35%,#fff 0 1px,transparent 1.5px),';
+const GARDEN_BG = 'linear-gradient(#CFE8F5 0,#E3F1F7 34%,#B9DDA2 34%,#93C77C 100%)';
+
+/* item: [emoji, spoken name, kind (p = creature, g = grows when tapped, t = thing), cost, x %, y %, size]
+   Costs in each area add up to 20, 35, 55, 80 and 110 (300 per world). Emoji are unique within a world. */
+const WORLDS = {
+  garden:{icon:'🌻', name:'garden', areas:[
+    {n:'meadow', icon:'🌼', bg:GARDEN_BG, items:[
+      ['🌼','daisy','g',2,18,70],['🌷','tulip','g',2,32,84],['🍄','mushroom','t',3,52,90],['🐞','ladybug','p',3,66,74],
+      ['🦋','butterfly','p',4,40,40],['🐝','bee','p',6,78,46]]},
+    {n:'pond', icon:'🐸', bg:'radial-gradient(ellipse 34% 20% at 50% 72%,#8FD0EA 0,#6CB9DF 96%,transparent 100%),' + GARDEN_BG, items:[
+      ['🌾','reeds','g',2,22,58],['🌿','water plant','g',3,80,62],['🐟','fish','p',4,44,76],['🦆','duck','p',5,60,68],
+      ['🐸','frog','p',5,28,86],['🐢','turtle','p',7,72,88],['🦢','swan','p',9,40,62]]},
+    {n:'veggie patch', icon:'🥕', bg:'repeating-linear-gradient(180deg,transparent 0 9%,rgba(122,86,52,.28) 9% 12%),' + GARDEN_BG, items:[
+      ['🥕','carrot','g',4,20,62],['🍓','strawberry','g',5,38,62],['🐌','snail','p',6,30,88],['🌽','corn','g',7,56,62],
+      ['🎃','pumpkin','g',8,74,64],['🌻','sunflower','g',10,88,52,1.3],['🐇','rabbit','p',15,56,88]]},
+    {n:'orchard', icon:'🍎', bg:'linear-gradient(#CFE8F5 0,#E3F1F7 34%,#A9D28F 34%,#7FB766 100%)', items:[
+      ['🍎','apples','g',6,22,70],['🍐','pears','g',7,40,76],['🐦','bird','p',8,30,24],['🐿️','squirrel','p',10,64,86],
+      ['🦔','hedgehog','p',10,16,90],['🌳','tree','g',12,80,58,1.7],['🦌','deer','p',12,50,60,1.3],['🦉','owl','p',15,62,28]]},
+    {n:'cottage', icon:'🏡', bg:'linear-gradient(#D8EEF8 0,#EEF6F2 34%,#C4E2AC 34%,#9FCC84 100%)', items:[
+      ['🌹','rose','g',8,14,82],['☀️','sun','t',10,86,18,1.4],['🌺','hibiscus','g',12,30,92],['🐈','cat','p',12,42,80],
+      ['🐕','dog','p',13,62,86],['⛲','fountain','t',15,78,74,1.5],['🌈','rainbow','t',18,30,22,1.9],['🏡','house','t',22,55,54,1.9]]},
+  ]},
+  ocean:{icon:'🐠', name:'ocean', areas:[
+    {n:'beach', icon:'🐚', bg:'linear-gradient(#CDEBF7 0,#E6F4FA 30%,#7CC4E3 30%,#5BA8D3 50%,#F1E2B0 50%,#E8D7A5 100%)', items:[
+      ['🐚','shell','t',2,20,88],['🦀','crab','p',3,40,80],['⛱️','umbrella','t',3,64,70,1.3],['🌴','palm tree','g',4,86,64,1.6],
+      ['🐢','sea turtle','p',4,30,64],['🏰','sandcastle','t',4,52,94,1.4]]},
+    {n:'shallows', icon:'🐠', dk:1, bg:'linear-gradient(#CDEBF7 0,#CDEBF7 7%,#8FD0EA 7%,#5DADD6 82%,#E8D7A5 82%)', items:[
+      ['🌿','seaweed','g',2,14,90],['🐟','fish','p',3,30,36],['🐠','tropical fish','p',4,64,30],['🦐','shrimp','p',5,46,60],
+      ['🐡','pufferfish','p',6,80,54],['🦞','lobster','p',7,62,94],['🦪','oyster','t',8,32,94]]},
+    {n:'reef', icon:'🐙', dk:1, bg:'linear-gradient(#CDEBF7 0,#CDEBF7 7%,#7CC4E3 7%,#3F8DBE 80%,#E9B7A8 80%,#E8D7A5 100%)', items:[
+      ['⚓','anchor','t',5,18,92],['🦑','squid','p',7,72,40],['👑','treasure crown','t',8,46,94],['🐙','octopus','p',9,30,62],
+      ['🏺','old jar','t',10,80,92],['🐬','dolphin','p',16,50,30,1.3]]},
+    {n:'open sea', icon:'⛵', dk:1, bg:'linear-gradient(#CDEBF7 0,#E6F4FA 40%,#4F9CCB 40%,#24618F 100%)', items:[
+      ['☁️','cloud','t',6,22,18],['🌊','wave','t',8,76,50],['🌤️','sunny sky','t',9,86,16],['⛵','sailboat','t',12,40,42,1.4],
+      ['🦈','shark','p',13,30,78,1.3],['🚢','ship','t',14,62,42,1.6],['🐳','whale','p',18,66,86,1.9]]},
+    {n:'island', icon:'🏝️', bg:'linear-gradient(#CDEBF7 0,#E6F4FA 45%,#7CC4E3 45%,#5BA8D3 58%,#F1E2B0 58%,#9CCB7C 75%,#85BC66 100%)', items:[
+      ['🥥','coconut','g',8,16,82],['🗺️','map','t',10,36,94],['🦜','parrot','p',12,60,26],['🐒','monkey','p',13,48,80],
+      ['🍍','pineapple','g',14,72,88],['🌈','rainbow','t',15,28,24,1.9],['🌋','volcano','t',18,84,50,1.8],['🏝️','island','t',20,52,56,1.9]]},
+  ]},
+  space:{icon:'🚀', name:'space', areas:[
+    {n:'night sky', icon:'🌙', dk:1, bg:SPACE_DOTS + 'linear-gradient(#20264A,#363F73 76%,#2E3B2E 76%,#25301F 100%)', items:[
+      ['⭐','star','t',2,20,26],['🌟','bright star','t',3,70,22],['✨','sparkles','t',3,46,44],['💫','swirly star','t',3,86,48],
+      ['🔭','telescope','t',4,40,92],['🌙','moon','t',5,28,14,1.4]]},
+    {n:'launch pad', icon:'🚀', dk:1, bg:SPACE_DOTS + 'linear-gradient(#20264A,#363F73 70%,#8A8FA8 70%,#6E7390 100%)', items:[
+      ['📡','satellite dish','t',5,18,86],['🛰️','satellite','p',6,72,24],['🧑‍🚀','astronaut','p',7,40,86],
+      ['🛸','flying saucer','p',8,30,30,1.3],['🚀','rocket','t',9,64,80,1.6]]},
+    {n:'moon base', icon:'🌍', dk:1, bg:SPACE_DOTS + 'linear-gradient(#141833,#2A3060 55%,#C9CAD3 55%,#9EA0AE 100%)', items:[
+      ['🔦','flashlight','t',5,20,92],['📦','crate','t',6,34,80],['🧭','compass','t',7,80,92],['⛺','tent','t',8,62,74,1.3],
+      ['🤖','robot','p',9,48,88],['👾','space friend','p',10,84,70],['🌍','earth','t',10,24,24,1.4]]},
+    {n:'planets', icon:'🪐', dk:1, bg:SPACE_DOTS + 'linear-gradient(#20264A,#363F73)', items:[
+      ['🌘','little moon','t',6,14,22],['🌠','shooting star','t',8,60,14],['☄️','comet','p',10,84,32],['👽','alien','p',12,40,74],
+      ['🌌','galaxy','t',14,22,54,1.5],['🪐','ringed planet','t',15,70,64,1.7],['🔴','red planet','t',15,46,34,1.4]]},
+    {n:'star city', icon:'🏰', dk:1, bg:SPACE_DOTS + 'linear-gradient(#20264A,#4A3F7A 70%,#6B5A9E 70%,#54477F 100%)', items:[
+      ['🎆','fireworks','t',10,20,22],['🌈','rainbow','t',12,50,24,1.9],['🎡','ferris wheel','t',14,16,76,1.6],['🦄','space unicorn','p',16,40,88,1.3],
+      ['🏙️','city','t',18,60,74,1.9],['🏰','castle','t',18,86,74,1.8],['🌞','sun','t',22,84,18,1.9]]},
+  ]},
+};
+const GROW_STAGES = ['🌱','🌿'];          // a growing thing starts as a seedling, then a shoot, then the real thing
+const withA = name => (/^[aeiou]/.test(name) ? 'an ' : 'a ') + name;
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const areaKey = (a, i) => a + '-' + i;
+
+function worldRec(){
+  let w = P.world;
+  if(!w || typeof w !== 'object' || w.v !== 2){
+    // Older free-build worlds are replaced; everything bought there is simply spendable again.
+    w = P.world = {v:2, theme:null, got:{}, goal:{}, view:{}};
+  }
+  for(const k of ['got','goal','view']) if(!w[k] || typeof w[k] !== 'object') w[k] = {};
+  for(const k in WORLDS) if(!w.got[k] || typeof w.got[k] !== 'object') w.got[k] = {};
+  if(!WORLDS[w.theme] || !worldOpen(w.theme)) w.theme = 'garden';
+  return w;
+}
+const curWorld = () => worldRec().theme;
+const areaDone = (world, a) => WORLDS[world].areas[a].items.every((_, i) => !!worldRec().got[world][areaKey(a, i)]);
+const areaOpen = (world, a) => a === 0 || areaDone(world, a - 1);
+const worldDone = world => WORLDS[world].areas.every((_, a) => areaDone(world, a));
+function spentIn(world){
+  const got = worldRec().got[world]; let s = 0;
+  WORLDS[world].areas.forEach((ar, a) => ar.items.forEach((d, i) => { if(got[areaKey(a, i)]) s += d[3]; }));
+  return s;
+}
+const spendableIn = world => Math.max(0, earned(groupForWorld(world).cur) - spentIn(world));
+function currentArea(world){
+  const n = WORLDS[world].areas.length;
+  for(let a = 0; a < n; a++) if(!areaDone(world, a)) return a;
+  return n - 1;
+}
+/* The thing she is saving for: the one she picked, or else the cheapest one left in the area she is working on. */
+function goalOf(world){
+  const w = worldRec(), k = w.goal[world];
+  if(typeof k === 'string'){
+    const [a, i] = k.split('-').map(Number), ar = WORLDS[world].areas[a];
+    if(ar && ar.items[i] && !w.got[world][k] && areaOpen(world, a)) return {a, i, d:ar.items[i]};
+  }
+  if(worldDone(world)) return null;
+  const a = currentArea(world); let best = null;
+  WORLDS[world].areas[a].items.forEach((d, i) => { if(!w.got[world][areaKey(a, i)] && (!best || d[3] < best.d[3])) best = {a, i, d}; });
+  return best;
+}
+
+/* ---------- Lanterns ---------- */
+const lanternTarget = g => {
+  const def = GAME_DEFS[g], o = P.lantern && P.lantern[g];
+  return Math.min(def.maxLevel, Math.max(def.minLevel, (o && o.target) || def.target));
+};
+function lanternInfo(g){
+  const def = GAME_DEFS[g], target = lanternTarget(g);
+  let best = (P.games[g] && P.games[g].best) || 0, hits = 0;
+  for(const h of P.history) if(h.g === g){ best = Math.max(best, h.best || 0); if((h.best || 0) >= target) hits++; }
+  const total = target - def.minLevel + 1;
+  const lit = Math.max(0, Math.min(total, best - def.minLevel + 1));
+  const forced = !!(P.lantern && P.lantern[g] && P.lantern[g].glow);
+  if(!P.glowed || typeof P.glowed !== 'object') P.glowed = {};
+  if(hits >= 2) P.glowed[g] = 1;
+  const glow = forced || !!P.glowed[g];
+  return {total, lit: glow ? total : lit, hits, glow, almost: !glow && lit >= total, target};
+}
+/* Arcademy free demo (window.ARCADEMY_DEMO, set by the web build): only the easy games and the garden
+   world are open. The ocean and space stay locked, and tapping them explains the full game. */
+const DEMO = !!window.ARCADEMY_DEMO;
+const FULL_GAME_URL = 'https://arcademy.turnkeyunlimited.com/#games';
+const groupOpen = gr => gr.id === 'easy' || (!DEMO && !!(P.opened && P.opened[gr.id]));
+const gameOpen = g => groupOpen(groupOf(g)) || (!DEMO && !!(P.games[g] && P.games[g].sessions > 0));
+const worldOpen = world => groupOpen(groupForWorld(world));
+/* What still has to happen before group gr opens. */
+function needsFor(gr){
+  const prev = GROUPS[GROUPS.indexOf(gr) - 1];
+  const areas = [0, 1].filter(a => !areaDone(prev.world, a));
+  return {prev, areas, dim: prev.games.filter(g => !lanternInfo(g).glow), prevOpen: groupOpen(prev)};
+}
+function checkUnlocks(){
+  if(DEMO) return false;
+  if(!P.opened || typeof P.opened !== 'object') P.opened = {};
+  let any = false;
+  for(const gr of GROUPS.slice(1)){
+    if(P.opened[gr.id]) continue;
+    const n = needsFor(gr);
+    if(!n.prevOpen || n.areas.length || n.dim.length) break;
+    P.opened[gr.id] = true; queueStory('open-' + gr.world); any = true;
+  }
+  if(any) save();
+  return any;
+}
+const DEMO_SAY = 'The ocean and space games are in the full Memory Garden. Ask a grown-up!';
+function lockedMessage(g){ return DEMO ? DEMO_SAY : pathPlan(groupOf(g)).text; }
+
+/* ---------- "What opens next": a picture checklist Pip reads aloud ----------
+   Shown when she taps a locked game, a locked world, or a locked row on the home screen.
+   One row per thing still to do: the two areas to fill (with how many more of the reward
+   that needs) and each game that must glow (with how many more lanterns). */
+const andList = xs => xs.length < 2 ? (xs[0] || '') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1];
+function pathPlan(want){
+  const target = GROUPS.find(gr => !groupOpen(gr)) || want, n = needsFor(target);
+  const world = n.prev.world, W = WORLDS[world], c = CUR[n.prev.cur], got = worldRec().got[world], rows = [], todo = [];
+  // the first two areas of the world before
+  let cost = 0, things = 0;
+  for(const a of n.areas) W.areas[a].items.forEach((d, i) => { if(!got[areaKey(a, i)]){ cost += d[3]; things++; } });
+  const need = Math.max(0, cost - spendableIn(world));
+  const areaNames = andList((n.areas.length ? n.areas : [0, 1]).map(a => 'the ' + W.areas[a].n));
+  let say1;
+  if(!n.areas.length) say1 = `${areaNames} in your ${world} are full.`;
+  else if(need > 0) say1 = `Fill ${areaNames} in your ${world}. You need ${plural(need, 'more ' + c.one)}.`;
+  else say1 = `You have enough ${c.many}! Go to your ${world} and fill ${areaNames}.`;
+  rows.push({icon: W.areas[0].icon + W.areas[1].icon, ok: !n.areas.length, say: say1,
+    html: `<span>${n.areas.length ? (need > 0 ? `${c.e} ${need} more` : `${c.e} ready!`) : ''}</span>`});
+  if(n.areas.length) todo.push(say1);
+  // each game in the group before must glow
+  for(const g of n.prev.games){
+    const li = lanternInfo(g), left = li.total - li.lit, def = GAME_DEFS[g];
+    let lans = '';
+    for(let i = 0; i < li.total; i++) lans += `<span class="${i < li.lit ? 'on' : ''}${li.almost && i === li.total - 1 ? ' almost' : ''}">🏮</span>`;
+    const s = li.glow ? `${gameName(g)} is glowing.` : left > 0 ? `${gameName(g)} needs ${plural(left, 'more lantern')}.`
+                                                   : `One more good game of ${gameName(g)} and it will glow.`;
+    rows.push({icon: def.icon, ok: li.glow, say: s, html: `<div class="lans">${lans}</div>`});
+    if(!li.glow) todo.push(s);
+  }
+  const theW = w => w === 'space' ? 'Space' : 'The ' + w;
+  let text = want !== target ? `${theW(want.world)} comes after the ${target.world}. ` : '';
+  text += `To open the ${target.world} games: ` + todo.join(' ');
+  if(n.prev.games.some(g => { const li = lanternInfo(g); return !li.glow && li.lit < li.total; }))
+    text += ' A lantern lights up each time a game gets a little harder.';
+  return {target, rows, text};
+}
+let pathText = '';
+function showPath(want){
+  if(DEMO){
+    $('pathHead').innerHTML = pipSvg(journeyProgress() + 0.1) + '<span>➡️</span><span>🌊</span><span>🚀</span><span>🔒</span>';
+    $('pathRows').innerHTML = `<div class="pathRow"><span class="pE">🌼</span><span class="pM">This free demo has the garden and its three easy games.</span></div>`
+      + `<a class="pathRow" href="${FULL_GAME_URL}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="pE">🌊🚀</span><span class="pM"><b>Grown-ups:</b> the full game adds the ocean and space worlds and seven more games, with speech sounds ready to play.</span><span class="pT">➡️</span></a>`;
+    pathText = DEMO_SAY; $('path').classList.add('on'); say(pathText); return;
+  }
+  const plan = pathPlan(want), t = plan.target;
+  $('pathHead').innerHTML = pipSvg(journeyProgress() + 0.1) + `<span>➡️</span><span>${WORLDS[t.world].icon}</span><span>${CUR[t.cur].e}</span>`;
+  const box = $('pathRows'); box.innerHTML = '';
+  for(const r of plan.rows){
+    const b = document.createElement('button');
+    b.className = 'pathRow' + (r.ok ? ' ok' : '');
+    b.setAttribute('aria-label', r.say);
+    b.innerHTML = `<span class="pE">${r.icon}</span><span class="pM">${r.html}</span><span class="pT">${r.ok ? '✔️' : '⬜'}</span>`;
+    b.addEventListener('click', () => { ac(); say(r.say); });
+    box.appendChild(b);
+  }
+  pathText = plan.text;
+  $('path').classList.add('on');
+  say(pathText);
+}
+$('pathAgain').addEventListener('click', () => { ac(); say(pathText); });
+$('pathOk').addEventListener('click', () => { ac(); stopSpeech(); $('path').classList.remove('on'); });
+function areaLockedMessage(world, a){
+  const W = WORLDS[world], cur = currentArea(world), got = worldRec().got[world], c = curOf(world);
+  let cost = 0, things = 0;
+  W.areas[cur].items.forEach((d, i) => { if(!got[areaKey(cur, i)]){ cost += d[3]; things++; } });
+  const need = Math.max(0, cost - spendableIn(world));
+  return `To open the ${W.areas[a].n}, finish the ${W.areas[cur].n} first. It needs ${plural(things, 'more thing')}` +
+    (need > 0 ? `, and that needs ${plural(need, 'more ' + c.one)}.` : `, and you have enough ${c.many}!`);
+}
+/* Pip's tip on the home screen: the next step on the journey. */
+function pipHint(){
+  const open = GROUPS.filter(groupOpen), next = GROUPS[GROUPS.indexOf(open[open.length - 1]) + 1];
+  if(next){
+    const n = needsFor(next);
+    if(n.dim.length){
+      const g = n.dim[0], li = lanternInfo(g), left = li.total - li.lit;
+      return {game:g, text: left > 0 ? `${gameName(g)} needs ${plural(left, 'more lantern')}. Let’s practice there!`
+                                      : `One more good game of ${gameName(g)} and it will glow!`};
+    }
+    if(n.areas.length){
+      const world = n.prev.world, goal = goalOf(world);
+      return {text:`Let’s fill the ${WORLDS[world].areas[n.areas[0]].n} in your ${world}!` + (goal ? ' ' + goalLine(world, goal) : '')};
+    }
+  }
+  const world = curWorld(), goal = goalOf(world);
+  if(goal) return {text: goalLine(world, goal)};
+  const left = GROUPS.find(gr => groupOpen(gr) && !worldDone(gr.world));
+  if(left){ const goal2 = goalOf(left.world); return {text: goalLine(left.world, goal2)}; }
+  return {text:'All your worlds are shining. Thank you, friend!'};
+}
+function goalLine(world, goal){
+  const need = goal.d[3] - spendableIn(world), c = curOf(world);
+  return need > 0 ? `${plural(need, 'more ' + c.one)} for the ${goal.d[1]}!` : `You can get the ${goal.d[1]} in your ${world}!`;
+}
+
+/* ---------- Pip ---------- */
+function pipSvg(glow){
+  const g = (0.25 + 0.6 * Math.max(0, Math.min(1, glow))).toFixed(2);
+  return `<svg class="pip" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="40" r="24" fill="#FFE97A" opacity="${g}"/>
+<ellipse cx="21" cy="25" rx="10" ry="6.5" fill="#EAF5FF" opacity=".95" transform="rotate(-28 21 25)"/><ellipse cx="43" cy="25" rx="10" ry="6.5" fill="#EAF5FF" opacity=".95" transform="rotate(28 43 25)"/>
+<ellipse cx="32" cy="43" rx="9" ry="11" fill="#FFD84A"/><circle cx="32" cy="28" r="9" fill="#4A3F35"/>
+<circle cx="28.8" cy="27" r="2.3" fill="#fff"/><circle cx="35.2" cy="27" r="2.3" fill="#fff"/><circle cx="29.2" cy="27.4" r="1.1" fill="#2E3A45"/><circle cx="35.6" cy="27.4" r="1.1" fill="#2E3A45"/>
+<path d="M28.5 31.5 q3.5 2.6 7 0" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M28 20 q-3 -7 -7 -8 M36 20 q3 -7 7 -8" stroke="#4A3F35" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>`;
+}
+function journeyProgress(){
+  let done = 0, all = 0;
+  for(const k in WORLDS) WORLDS[k].areas.forEach((_, a) => { all++; if(areaDone(k, a)) done++; });
+  return done / all;
+}
+
+/* ---------- Story ---------- */
+// pic: [world, area] whose picture is shown
+const STORY = {
+  intro:{pic:['garden',0], t:"Hi, I'm Pip. I'm a little firefly. My family flew up into the sky to become stars, and my light went dim. Now my garden is fast asleep. Every star you earn helps it wake up. Will you help me?"},
+  'garden-1':{pic:['garden',1], t:"Look, the meadow is awake! The bees are buzzing, and my light is a little brighter. I can hear water over there. Let's go and find the pond!"},
+  'garden-2':{pic:['garden',2], t:"Splash! The pond is full of friends. From the top of the hill, I can see the sea! But first, the veggie patch needs waking up. Let's plant some seeds."},
+  'garden-3':{pic:['garden',3], t:"Yum, the veggie patch is growing! The rabbit says there is an orchard full of trees nearby. Let's go and see."},
+  'garden-4':{pic:['garden',4], t:"The orchard is full of birds singing. The owl showed me a little cottage. I wonder who lives there?"},
+  'garden-done':{pic:['garden',4], t:"The whole garden is glowing, and so am I! Thank you, friend. You can visit the garden any time you like."},
+  'open-ocean':{pic:['ocean',0], t:"Guess what? I found a path down to the sea! A sea turtle called Shelly is waving at us. The sea friends need shells to build their home. New games are ready to give you shells. Let's go to the beach!"},
+  'ocean-1':{pic:['ocean',1], t:"The beach is busy now! Shelly says the water is warm and shallow here. Let's look for fish."},
+  'ocean-2':{pic:['ocean',2], t:"The shallows are sparkling with fish! Shelly wants to show us the reef, where the octopus lives."},
+  'ocean-3':{pic:['ocean',3], t:"The reef is bright and busy. Look out there, past the waves. Let's sail out to the open sea!"},
+  'ocean-4':{pic:['ocean',4], t:"A whale sang us a song! Over there is an island with a tall mountain. Let's go and explore."},
+  'ocean-done':{pic:['ocean',4], t:"The whole ocean is shining! Shelly is so happy. You can swim with your sea friends any time."},
+  'open-space':{pic:['space',0], t:"Shelly found an old map! It shows a rocket that can fly all the way up to the stars, where my family is. The rocket needs moon gems. Brave new games are ready to give you gems. Let's look at the night sky!"},
+  'space-1':{pic:['space',1], t:"The night sky is twinkling! I can see the rocket's launch pad from here. Let's get it ready."},
+  'space-2':{pic:['space',2], t:"Three, two, one, blast off! We landed on the moon. Let's build a moon base."},
+  'space-3':{pic:['space',3], t:"Our moon base is cozy. A friendly alien says my family lives past the planets. Let's fly on!"},
+  'space-4':{pic:['space',4], t:"The planets are beautiful. I can see a city made of stars. I think my family is there!"},
+  'space-done':{pic:['space',4], t:"We did it! The whole sky is shining, and look, there's my family! They say I can glow as bright as I like now. Thank you for helping me, friend. You can visit all your worlds whenever you want."},
+};
+const STORY_ORDER = Object.keys(STORY);
+function storyRec(){
+  let s = P.story;
+  if(!s || typeof s !== 'object') s = P.story = {};
+  if(!s.seen || typeof s.seen !== 'object') s.seen = {};
+  if(!Array.isArray(s.queue)) s.queue = [];
+  s.queue = s.queue.filter(k => STORY[k]);
+  return s;
+}
+function queueStory(k){ const s = storyRec(); if(STORY[k] && !s.seen[k] && !s.queue.includes(k)) s.queue.push(k); }
+let storyKey = null, storyTok = 0, storyAfter = null;
+/* Shows the next waiting story moment, if any. Returns true if one is showing. */
+function playQueuedStory(after){
+  if(!P) return false;
+  if(storyKey){ return true; }
+  const s = storyRec();
+  if(!s.queue.length) return false;
+  const k = s.queue.shift(); s.seen[k] = Date.now(); save();
+  showStory(k, after);
+  return true;
+}
+function showStory(k, after){
+  const st = STORY[k]; if(!st) return;
+  storyKey = k; storyAfter = after || null;
+  const [world, a] = st.pic, ar = WORLDS[world].areas[a];
+  const pic = $('storyPic');
+  pic.style.background = ar.bg;
+  pic.innerHTML = `<span class="sPip">${pipSvg(journeyProgress() + 0.1)}</span>` +
+    ar.items.slice(0, 6).map(d => `<span>${d[0]}</span>`).join('');
+  // one span per word, grouped by sentence, so the reading voice can light each word up
+  const sents = st.t.match(/[^.!?]+[.!?]+/g) || [st.t];
+  $('storyText').innerHTML = sents.map((s, si) => {
+    s = s.trim(); let out = '', re = /\S+/g, m;
+    while((m = re.exec(s))) out += `<span class="sw" data-s="${si}" data-c="${m.index}">${esc(m[0])}</span> `;
+    return out;
+  }).join('');
+  $('story').classList.add('on');
+  readStory();
+}
+function closeStory(){
+  storyTok++; stopSpeech();
+  $('story').classList.remove('on');
+  const after = storyAfter; storyKey = null; storyAfter = null;
+  if(playQueuedStory(after)) return;
+  if(after) after();
+}
+function speakSentence(text, onWord){
+  return speakCore(text, P && P.settings.speed === 'slow' ? 0.76 : 0.86, onWord);
+}
+async function readStory(){
+  const my = ++storyTok;
+  if(busySpeaking()) stopSpeech();
+  await wait(250);
+  const spans = [...document.querySelectorAll('#storyText .sw')];
+  spans.forEach(s => s.classList.remove('on', 'lit'));
+  const n = spans.length ? +spans[spans.length - 1].dataset.s + 1 : 0;
+  for(let si = 0; si < n; si++){
+    if(my !== storyTok) return;
+    const ws = spans.filter(s => +s.dataset.s === si);
+    ws.forEach(s => s.classList.add('lit'));         // the whole sentence, in case the voice can't follow words
+    const text = ws.map(s => s.textContent).join(' ');
+    // rebuild offsets for the joined sentence text
+    let off = 0; const starts = ws.map(s => { const o = off; off += s.textContent.length + 1; return o; });
+    await speakSentence(text, ci => {
+      if(my !== storyTok) return;
+      let j = 0; for(let x = 0; x < starts.length; x++) if(starts[x] <= ci) j = x;
+      ws.forEach((s, x) => s.classList.toggle('on', x === j));
+    });
+    ws.forEach(s => s.classList.remove('on', 'lit'));
+    if(my !== storyTok) return;
+    await wait(250);
+  }
+}
+$('storyAgain').addEventListener('click', () => { ac(); readStory(); });
+$('storyNext').addEventListener('click', () => { ac(); closeStory(); });
+
+function openStoryBook(){
+  const s = storyRec(), row = $('bookRow'); row.innerHTML = '';
+  STORY_ORDER.filter(k => s.seen[k]).forEach(k => {
+    const [world, a] = STORY[k].pic, ar = WORLDS[world].areas[a];
+    const b = document.createElement('button'); b.className = 'bCard'; b.style.background = ar.bg;
+    b.innerHTML = k === 'intro' ? pipSvg(.6) : `<span>${k.endsWith('-done') ? '🎉' : ar.icon}</span>`;
+    b.setAttribute('aria-label', 'Story');
+    b.addEventListener('click', () => { $('storyBook').classList.remove('on'); showStory(k, null); });
+    row.appendChild(b);
+  });
+  $('storyBook').classList.add('on');
+  sayNext('Which story?');
+}
+$('storyBook').addEventListener('click', e => { if(e.target.id === 'storyBook') $('storyBook').classList.remove('on'); });
+
+/* ---------- Home banner and end of game ---------- */
+function renderWallet(){
+  $('wallet').innerHTML = GROUPS.filter(gr => groupOpen(gr) || earned(gr.cur) > 0)
+    .map(gr => `<span class="wPill" aria-label="${CUR[gr.cur].many} to spend">${CUR[gr.cur].e} ${spendableIn(gr.world)}</span>`).join('');
+}
+function goalHtml(world){
+  const goal = goalOf(world);
+  if(!goal) return `<span class="wbThings">${WORLDS[world].areas.map(ar => ar.icon).join('')}</span>`;
+  const have = spendableIn(world), c = goal.d[3], pct = Math.min(100, Math.round(have / c * 100));
+  return `<span class="goalBox"><span class="gE">${goal.d[0]}</span><span class="gBar"><i style="width:${pct}%"></i></span><b>${Math.min(have, c)}/${c}</b></span>`;
+}
+function renderWorldBanner(){
+  const world = curWorld(), b = $('worldBtn');
+  b.className = 'worldBanner ' + world;
+  $('homeThings').innerHTML = `<span class="wbIcon">${WORLDS[world].icon}</span>` + goalHtml(world);
+  $('homeSpend').textContent = `${curOf(world).e} ${spendableIn(world)}`;
+  $('doneWorldBtn').textContent = WORLDS[world].icon;
+  const hint = pipHint();
+  $('pipFace').innerHTML = pipSvg(journeyProgress() + 0.1);
+  $('pipSay').textContent = hint.text;
+  $('pipBtn').dataset.say = hint.text;
+  return hint;
+}
+/* End of a game: the reward for that game's world, and what it's saving for. */
+function renderDoneWorld(delay, g){
+  const gr = groupOf(g), world = gr.world, box = $('doneWorld'), n = spendableIn(world);
+  box.innerHTML = `<span>${WORLDS[world].icon}</span><span class="spend" style="animation-delay:${delay.toFixed(2)}s">${CUR[gr.cur].e} ${n}</span>`;
+  $('doneWorldBtn').textContent = WORLDS[world].icon; $('doneWorldBtn').dataset.world = world;
+  if(!worldOpen(world)) return `Pip is keeping your ${CUR[gr.cur].many} safe for the ${world}.`;
+  const goal = goalOf(world);
+  return goal ? goalLine(world, goal) : '';
+}
+
+/* ---------- World screen ---------- */
+let wanderTimer = null;
+function openWorld(world){
+  token++; R = null; stopSpeech();
+  const w = worldRec();
+  if(world && WORLDS[world] && worldOpen(world)) w.theme = world;
+  show('world'); renderWorld();
+  clearInterval(wanderTimer); wanderTimer = setInterval(wander, 2400);
+  playQueuedStory(renderWorld);
+}
+function leaveWorld(){ clearInterval(wanderTimer); wanderTimer = null; goHome(); }
+
+function openPickWorld(){
+  const row = $('pickRow'), w = worldRec(); row.innerHTML = '';
+  const bgs = {garden:'#CFE5C6', ocean:'#9FD3EA', space:'#3B4478'};
+  for(const k in WORLDS){
+    const open = worldOpen(k);
+    const b = document.createElement('button'); b.className = 'wCard' + (w.theme === k ? ' on' : '') + (open ? '' : ' locked');
+    b.style.background = bgs[k] || '#fff'; b.innerHTML = WORLDS[k].icon + (open ? '' : '<span class="lock">🔒</span>');
+    b.setAttribute('aria-label', WORLDS[k].name);
+    b.addEventListener('click', () => {
+      if(!open){ tone(220, 0.15, 'sine', 0.06); $('pickWorld').classList.remove('on'); showPath(groupForWorld(k)); return; }
+      w.theme = k; save(); $('pickWorld').classList.remove('on'); renderWorld();
+      chime(); say(`Your ${WORLDS[k].name}!`);
+    });
+    row.appendChild(b);
+  }
+  $('pickWorld').classList.add('on');
+  sayNext('Pick a world.');
+}
+
+function renderWorld(){
+  const w = worldRec(), world = w.theme, def = WORLDS[world], scene = $('scene');
+  let a = w.view[world];
+  if(typeof a !== 'number' || !def.areas[a] || !areaOpen(world, a)) a = w.view[world] = currentArea(world);
+  const ar = def.areas[a];
+  scene.className = 'scene ' + world + (ar.dk ? ' dk' : '') + (areaDone(world, a) ? ' alive' : '');
+  scene.style.background = ar.bg;
+  $('worldSwitch').textContent = def.icon;
+  $('worldSpend').textContent = `${curOf(world).e} ${spendableIn(world)}`;
+  scene.querySelectorAll('.wItem,.wSpot').forEach(el => el.remove());
+  const goal = goalOf(world);
+  ar.items.forEach((d, i) => {
+    const it = w.got[world][areaKey(a, i)];
+    scene.appendChild(it ? itemEl(world, d, it) : spotEl(world, a, i, d, goal && goal.a === a && goal.i === i));
+  });
+  renderTabs(world, a);
+  renderStrip(world, a, goal);
+}
+function renderTabs(world, cur){
+  const box = $('areaTabs'); box.innerHTML = '';
+  WORLDS[world].areas.forEach((ar, a) => {
+    const open = areaOpen(world, a), done = areaDone(world, a);
+    const b = document.createElement('button');
+    b.className = 'aTab' + (a === cur ? ' on' : '') + (done ? ' done' : '') + (open ? '' : ' locked');
+    b.textContent = open ? ar.icon : '🔒'; b.setAttribute('aria-label', ar.n);
+    b.addEventListener('click', () => {
+      ac();
+      if(!open){ tone(220, 0.15, 'sine', 0.06); say(areaLockedMessage(world, a)); return; }
+      worldRec().view[world] = a; save(); renderWorld(); say(`The ${ar.n}.`);
+    });
+    box.appendChild(b);
+  });
+}
+function renderStrip(world, a, goal){
+  const tray = $('tray'), have = spendableIn(world), c = curOf(world), w = worldRec();
+  const x = tray.scrollLeft; tray.innerHTML = '';
+  if(goal && goal.a === a){
+    const g = document.createElement('div'); g.className = 'tGoal';
+    g.innerHTML = goalHtml(world); tray.appendChild(g);
+  }
+  WORLDS[world].areas[a].items.map((d, i) => ({d, i})).sort((p, q) => p.d[3] - q.d[3]).forEach(({d, i}) => {
+    const got = !!w.got[world][areaKey(a, i)];
+    const b = document.createElement('button');
+    b.className = 'tItem' + (got ? ' got' : d[3] > have ? ' cant' : ' can') + (goal && goal.a === a && goal.i === i ? ' goal' : '');
+    b.setAttribute('aria-label', d[1]);
+    b.innerHTML = `<span class="te">${d[0]}</span><span class="tc">${got ? '✔️' : c.e + ' ' + d[3]}</span>`;
+    b.addEventListener('click', () => { ac(); if(got) say(d[1]); else tapSpot(world, a, i, b); });
+    tray.appendChild(b);
+  });
+  tray.scrollLeft = x;
+}
+function spotEl(world, a, i, d, isGoal){
+  const el = document.createElement('button'), have = spendableIn(world);
+  el.className = 'wSpot' + (d[3] <= have ? ' can' : '') + (isGoal ? ' goal' : '');
+  el.setAttribute('aria-label', d[1]);
+  el.innerHTML = `<span class="wEmo">${d[0]}</span><span class="cost">${curOf(world).e} ${d[3]}</span>`;
+  if(d[6]) el.style.fontSize = `calc(clamp(40px,7vw,64px) * ${d[6]})`;
+  place(el, {x:d[4], y:d[5]});
+  el.addEventListener('click', () => { ac(); tapSpot(world, a, i, el); });
+  return el;
+}
+function tapSpot(world, a, i, btn){
+  const w = worldRec(), d = WORLDS[world].areas[a].items[i], k = areaKey(a, i), have = spendableIn(world), c = curOf(world);
+  if(w.got[world][k]) return;
+  if(d[3] > have){
+    w.goal[world] = k; save(); renderWorld();
+    tone(330, 0.15, 'sine', 0.06);
+    say(`${plural(d[3] - have, 'more ' + c.one)} for the ${d[1]}. Let’s save up!`);
+    return;
+  }
+  w.got[world][k] = {x:d[4], y:d[5], s:0};
+  if(w.goal[world] === k) delete w.goal[world];
+  save(); renderWorld();
+  const el = [...$('scene').querySelectorAll('.wItem')].find(e => e._key === d[0]);
+  if(el) el.querySelector('.wEmo').classList.add('new');
+  tone(660, 0.18, 'sine', 0.09); setTimeout(() => tone(880, 0.2, 'sine', 0.09), 120);
+  if(areaDone(world, a)){ areaFinished(world, a); return; }
+  say(d[2] === 'g' ? `${withA(d[1])} seed. Tap it to water it!` : withA(d[1]) + '!');
+}
+function areaFinished(world, a){
+  const ar = WORLDS[world].areas[a], last = a === WORLDS[world].areas.length - 1;
+  setTimeout(() => {
+    chime();
+    $('scene').querySelectorAll('.wItem').forEach((el, j) => setTimeout(() => sparkle(el, '✨'), j * 90));
+  }, 500);
+  say(`You finished the ${ar.n}!`);
+  queueStory(last ? world + '-done' : `${world}-${a + 1}`);
+  checkUnlocks(); save();
+  setTimeout(() => {
+    if(!$('world').classList.contains('on')) return;
+    if(!last) worldRec().view[world] = a + 1;
+    playQueuedStory(renderWorld);
+  }, 2600);
+}
+
+function itemEl(world, d, it){
+  const el = document.createElement('div'); el.className = 'wItem'; el.setAttribute('aria-label', d[1]); el._key = d[0];
+  el.innerHTML = `<span class="wWalk"><span class="wEmo"></span></span>`;
+  el.querySelector('.wEmo').textContent = showsAs(d, it);
+  if(d[6]) el.style.fontSize = `calc(clamp(40px,7vw,64px) * ${d[6]})`;
+  if(d[2] === 'p') el.dataset.pet = '1';
+  place(el, it);
+  attachDrag(el, it, d);
+  return el;
+}
+const showsAs = (d, it) => d[2] === 'g' && (it.s || 0) < GROW_STAGES.length ? GROW_STAGES[it.s || 0] : d[0];
+function place(el, it){ el.style.left = it.x + '%'; el.style.top = it.y + '%'; el.style.zIndex = Math.round(it.y); }
+
+/* Things she has collected can be dragged to a new spot; a tap makes them react. */
+function attachDrag(el, it, d){
+  let start = null, moved = false;
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault(); ac();
+    start = {x:e.clientX, y:e.clientY}; moved = false;
+    try{ el.setPointerCapture(e.pointerId); }catch(_){}
+  });
+  el.addEventListener('pointermove', e => {
+    if(!start) return;
+    if(!moved && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 8) return;
+    if(!moved){ moved = true; el.classList.add('drag'); el.querySelector('.wWalk').style.transform = ''; }
+    const r = $('scene').getBoundingClientRect();
+    it.x = Math.round(Math.min(96, Math.max(4, (e.clientX - r.left) / r.width * 100)));
+    it.y = Math.round(Math.min(98, Math.max(10, (e.clientY - r.top) / r.height * 100)));
+    place(el, it); el.style.zIndex = '';
+  });
+  const end = () => {
+    if(!start) return; start = null;
+    el.classList.remove('drag');
+    if(!moved){ react(el, it, d); return; }
+    place(el, it); save(); tone(523.3, 0.12, 'sine', 0.06);
+  };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+}
+
+function sparkle(el, ch){
+  const sc = $('scene'), r = el.getBoundingClientRect(), sr = sc.getBoundingClientRect();
+  const s = document.createElement('div'); s.className = 'sparkle'; s.textContent = ch;
+  s.style.left = (r.left + r.width/2 - sr.left) + 'px'; s.style.top = (r.top - sr.top) + 'px';
+  sc.appendChild(s); setTimeout(() => s.remove(), 1000);
+}
+function animate(emo, cls){ emo.classList.remove('hop','spin','wiggle','new'); void emo.offsetWidth; emo.classList.add(cls); }
+function react(el, it, d){
+  const emo = el.querySelector('.wEmo');
+  if(d[2] === 'g' && (it.s || 0) < GROW_STAGES.length){
+    it.s = (it.s || 0) + 1; save();
+    sparkle(el, '💧'); tone(SCALE[3 + it.s*2], 0.2, 'sine', 0.08);
+    emo.textContent = showsAs(d, it); animate(emo, 'new');
+    if(it.s >= GROW_STAGES.length){ setTimeout(() => { chime(); sparkle(el, '✨'); }, 250); say(`${withA(d[1])}!`); }
+    return;
+  }
+  if(d[2] === 'p'){ animate(emo, 'hop'); tone(SCALE[6], 0.12, 'triangle', 0.08); setTimeout(() => tone(SCALE[9], 0.12, 'triangle', 0.08), 110); }
+  else if(d[2] === 'g'){ animate(emo, 'wiggle'); tone(SCALE[5], 0.2, 'sine', 0.08); }
+  else { animate(emo, 'spin'); sparkle(el, '✨'); tone(SCALE[8], 0.25, 'sine', 0.07); }
+  say(d[1]);
+}
+
+/* Creatures take a slow little walk now and then. They wander around where
+   they were put and come back; their saved spot never changes. */
+const calmMotion = () => { try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } };
+function wander(){
+  if(!$('world').classList.contains('on')){ clearInterval(wanderTimer); wanderTimer = null; return; }
+  if(calmMotion()) return;
+  const pets = [...document.querySelectorAll('#scene .wItem[data-pet]:not(.drag)')];
+  if(!pets.length) return;
+  const el = pets[Math.floor(Math.random() * pets.length)], walk = el.querySelector('.wWalk');
+  const dx = Math.round((Math.random() * 2 - 1) * 50), dy = Math.round((Math.random() * 2 - 1) * 14);
+  walk.style.transform = `translate(${dx}px,${dy}px) scaleX(${dx > 0 ? -1 : 1})`;
+}
+
+$('worldBtn').addEventListener('click', () => { ac(); openWorld(); });
+$('doneWorldBtn').addEventListener('click', e => { ac(); openWorld(e.currentTarget.dataset.world); });
+$('worldHome').addEventListener('click', leaveWorld);
+$('worldSwitch').addEventListener('click', () => { ac(); openPickWorld(); });
+$('worldStory').addEventListener('click', () => { ac(); openStoryBook(); });
+$('pickWorld').addEventListener('click', e => { if(e.target.id === 'pickWorld') $('pickWorld').classList.remove('on'); });
+$('pipBtn').addEventListener('click', () => { ac(); say($('pipBtn').dataset.say || ''); });
+
+/* ---------- Grown-ups: lanterns ---------- */
+function renderLanterns(){
+  let h = '';
+  for(const gr of GROUPS){
+    h += `<div class="lRow lHead"><b>${WORLDS[gr.world].icon} ${CUR[gr.cur].e} ${gr.id === 'easy' ? 'Easy games (garden, stars)' : gr.id === 'medium' ? 'Medium games (ocean, shells)' : 'Hard games (space, moon gems)'}</b><span>${groupOpen(gr) ? 'Open' : 'Not open yet'}</span></div>`;
+    for(const g of gr.games){
+      const li = lanternInfo(g), forced = !!(P.lantern && P.lantern[g] && P.lantern[g].glow);
+      h += `<div class="lRow" data-g="${g}"><span class="lName">${esc(gameName(g))}<small>${li.glow ? 'Glowing' + (forced && li.hits < 2 ? ' (marked by you)' : '') : `${li.lit} of ${li.total} lanterns, ${Math.min(li.hits, 2)} of 2 games at level ${li.target}`}</small></span>
+        <span class="lCtl"><span class="seg"><button data-act="dn" aria-label="Lower target">−</button><button class="on" disabled>Level ${li.target}</button><button data-act="up" aria-label="Raise target">+</button></span>
+        <button class="btn" data-act="glow">${forced ? 'Unmark' : 'Mark glowing'}</button></span></div>`;
+    }
+  }
+  $('lanternRows').innerHTML = h;
+}
+$('lanternRows').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'); if(!b || !P) return;
+  const g = b.closest('.lRow').dataset.g, def = GAME_DEFS[g];
+  if(!P.lantern || typeof P.lantern !== 'object') P.lantern = {};
+  const o = P.lantern[g] = P.lantern[g] || {};
+  if(b.dataset.act === 'up') o.target = Math.min(def.maxLevel, lanternTarget(g) + 1);
+  if(b.dataset.act === 'dn') o.target = Math.max(def.minLevel, lanternTarget(g) - 1);
+  if(b.dataset.act === 'glow'){
+    o.glow = !o.glow;
+    if(!o.glow && P.glowed) delete P.glowed[g];   // unmarking lets the normal rule decide again
+  }
+  checkUnlocks(); save(); renderLanterns();
+});
+
+/* ================= Grown-ups panel ================= */
+function holdToOpen(btn, fn){
+  let timer = null;
+  const stop = () => { clearTimeout(timer); btn.classList.remove('holding'); };
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); btn.classList.add('holding'); timer = setTimeout(()=>{ stop(); fn(); }, 1300); });
+  ['pointerup','pointerleave','pointercancel'].forEach(ev => btn.addEventListener(ev, stop));
+  btn.addEventListener('keydown', e => { if(e.key==='Enter') fn(); });
+}
+holdToOpen($('holdBtn'), () => openPanel());
+holdToOpen($('holdPlayers'), () => openManage());
+
+function openPanel(){ renderPanel(); $('modal').classList.add('on'); }
+$('closeModal').addEventListener('click', () => { $('modal').classList.remove('on'); renderHome(); });
+$('editPlayer').addEventListener('click', () => openEditor(P.id));
+$('switchPlayer').addEventListener('click', () => { $('modal').classList.remove('on'); toPlayers(); });
+
+document.querySelectorAll('.seg').forEach(seg => {
+  seg.addEventListener('click', e => {
+    const b = e.target.closest('button'); if(!b || !P) return;
+    const k = seg.dataset.set; let v = b.dataset.v;
+    if(v === 'true') v = true; else if(v === 'false') v = false; else if(!isNaN(+v)) v = +v;
+    P.settings[k] = v; save(); renderPanel(); renderMute();
+  });
+});
+
+/* =====================================================================
+   PROGRESS CHARTS (grown-ups panel) — one small chart per game played,
+   showing the highest level reached in each session, oldest to newest.
+   Plain SVG; hover or tap a dot for details. The Recent sessions table
+   below is the table view of the same data.
+   ===================================================================== */
+const SVGNS = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs, parent){
+  const e = document.createElementNS(SVGNS, tag);
+  for(const k in attrs) e.setAttribute(k, attrs[k]);
+  if(parent) parent.appendChild(e);
+  return e;
+}
+function fmtWhen(ms){
+  const d = new Date(ms);
+  return d.toLocaleDateString(undefined,{month:'short',day:'numeric'}) + ', ' + d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+}
+function renderProgress(){
+  const wrap = $('progressCharts'); wrap.innerHTML = '';
+  const tip = $('chartTip'); tip.style.display = 'none';
+  let any = false;
+  for(const g in GAME_DEFS){
+    const def = GAME_DEFS[g];
+    const sessions = P.history.filter(h => h.g === g).slice().reverse();      // oldest first
+    if(!sessions.length) continue;
+    any = true;
+    const pts = sessions.map(h => ({h, y: Math.max(def.minLevel, h.best || h.endLevel || def.minLevel)}));
+    const card = document.createElement('div'); card.className = 'pchart';
+    const latest = pts[pts.length - 1].y, first = pts[0].y, change = latest - first;
+    card.innerHTML = `<div class="pchartHead"><b>${esc(def.name)}</b><span>${sessions.length} session${sessions.length > 1 ? 's' : ''} · level now ${gameRec(g).level}${sessions.length > 1 ? ` · ${change > 0 ? '+' + change : change === 0 ? 'no change' : change} since first` : ''}</span></div>`;
+    const W = 560, H = 120, L = 30, Rm = 64, T = 10, B = 24;
+    const svg = svgEl('svg', {viewBox:`0 0 ${W} ${H}`, class:'pchartSvg', role:'img',
+      'aria-label':`${def.name}: highest level per session, from ${first} to ${latest} over ${sessions.length} sessions`});
+    const lo = def.minLevel, hi = def.maxLevel;
+    const yOf = v => T + (H - T - B) * (1 - (v - lo) / Math.max(1, hi - lo));
+    const n = pts.length, xOf = i => n === 1 ? L + (W - L - Rm) / 2 : L + (W - L - Rm) * i / (n - 1);
+    // recessive grid + level labels (bottom, middle, top)
+    const mid = Math.round((lo + hi) / 2);
+    for(let v = lo; v <= hi; v++){
+      svgEl('line', {x1:L, x2:W - Rm, y1:yOf(v), y2:yOf(v), class: v === lo ? 'pAxis' : 'pGrid'}, svg);
+      if(v === lo || v === hi || v === mid){ const t = svgEl('text', {x:L - 8, y:yOf(v) + 4, class:'pTick', 'text-anchor':'end'}, svg); t.textContent = v; }
+    }
+    // dates under the first and last point
+    const d0 = svgEl('text', {x:xOf(0), y:H - 6, class:'pTick', 'text-anchor': n === 1 ? 'middle' : 'start'}, svg);
+    d0.textContent = new Date(pts[0].h.d).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+    if(n > 1){ const d1 = svgEl('text', {x:xOf(n - 1), y:H - 6, class:'pTick', 'text-anchor':'end'}, svg); d1.textContent = new Date(pts[n - 1].h.d).toLocaleDateString(undefined,{month:'short',day:'numeric'}); }
+    // the line and the dots
+    if(n > 1) svgEl('polyline', {points: pts.map((p, i) => `${xOf(i)},${yOf(p.y)}`).join(' '), class:'pLine'}, svg);
+    pts.forEach((p, i) => svgEl('circle', {cx:xOf(i), cy:yOf(p.y), r:4, class:'pDot'}, svg));
+    // direct label on the latest point only
+    const lab = svgEl('text', {x:xOf(n - 1) + 10, y:yOf(latest) + 4, class:'pLabel'}, svg); lab.textContent = `Level ${latest}`;
+    // hover/tap targets bigger than the dots
+    pts.forEach((p, i) => {
+      const hit = svgEl('circle', {cx:xOf(i), cy:yOf(p.y), r:13, class:'pHit', tabindex:0}, svg);
+      const showTip = () => {
+        const box = card.getBoundingClientRect(), r = hit.getBoundingClientRect(), panel = tip.parentElement.getBoundingClientRect();
+        tip.innerHTML = `<b>${fmtWhen(p.h.d)}</b><br>Highest level: ${p.y}<br>Right: ${p.h.correct} of ${p.h.rounds}`;
+        tip.style.display = 'block';
+        tip.style.left = Math.min(r.left - panel.left + r.width / 2, box.right - panel.left - 90) + 'px';
+        tip.style.top = (r.top - panel.top - 8) + 'px';
+      };
+      hit.addEventListener('mouseenter', showTip); hit.addEventListener('focus', showTip); hit.addEventListener('click', showTip);
+      hit.addEventListener('mouseleave', () => tip.style.display = 'none'); hit.addEventListener('blur', () => tip.style.display = 'none');
+    });
+    card.appendChild(svg); wrap.appendChild(card);
+  }
+  if(!any) wrap.innerHTML = '<p style="color:#7B8794">Charts appear here after the first finished game.</p>';
+}
+
+function renderPanel(){
+  renderProgress(); renderLanterns();
+  $('gpName').textContent = P.name || 'this player';
+  document.querySelectorAll('.seg').forEach(seg => {
+    const cur = String(P.settings[seg.dataset.set]);
+    seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === cur));
+  });
+  let h = '<tr><th>Game</th><th>Level now</th><th>Best</th><th>Sessions</th></tr>';
+  for(const g in GAME_DEFS){ const s = gameRec(g); h += `<tr><td>${esc(gameName(g))}</td><td>${s.level}</td><td>${s.best||'–'}</td><td>${s.sessions||0}</td></tr>`; }
+  $('gameTable').innerHTML = h;
+  if(!P.history.length){ $('histTable').innerHTML = '<tr><td style="color:#7B8794">No sessions yet.</td></tr>'; }
+  else{
+    let r = '<tr><th>When</th><th>Game</th><th>Right</th><th>Highest level</th></tr>';
+    P.history.slice(0,15).forEach(x => {
+      const d = new Date(x.d);
+      r += `<tr><td>${d.toLocaleDateString(undefined,{month:'short',day:'numeric'})} ${d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</td><td>${esc(gameName(x.g))}</td><td>${x.correct}/${x.rounds}</td><td>${x.best||'–'}</td></tr>`;
+    });
+    $('histTable').innerHTML = r;
+  }
+  const rb = $('resetBtn'); rb.textContent = "Reset this player's progress"; rb.dataset.armed = '';
+}
+$('resetBtn').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if(!b.dataset.armed){ b.dataset.armed = '1'; b.textContent = 'Tap again to erase their stars, shells, gems, worlds, levels and history'; return; }
+  P.stars = 0; P.shells = 0; P.gems = 0; P.games = {}; P.history = []; P.world = null;
+  P.opened = {}; P.glowed = {}; P.lantern = {}; P.story = null; save(); renderPanel(); renderHome();
+});
+
+/* ================= Start ================= */
+/* =====================================================================
+   SAVE FILE — keeps players, progress, settings and recorded sounds in a
+   JSON file the grown-up chooses (e.g. memory-garden-data.json next to
+   memory-garden.html), so the data can travel with the game.
+   Chrome/Edge: the file is kept up to date automatically (File System
+   Access API). Every browser: download / load a backup copy by hand.
+   The browser's own storage is still used as a working copy.
+   ===================================================================== */
+const FS_OK = typeof window.showSaveFilePicker === 'function' && typeof window.showOpenFilePicker === 'function';
+const SAVE_TYPES = [{description:'Memory Garden save file', accept:{'application/json':['.json']}}];
+let fileHandle = null, fileStatus = 'none', lastFileWrite = 0, fileTimer = null, fileWriting = false, fileDirty = false;
+
+async function metaGet(k){ const db = await idb(); return new Promise((res, rej) => { const rq = db.transaction('meta').objectStore('meta').get(k); rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); }); }
+async function metaPut(k, v){ const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction('meta','readwrite'); tx.objectStore('meta').put(v, k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
+async function metaDel(k){ const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction('meta','readwrite'); tx.objectStore('meta').delete(k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
+
+function blobToDataURL(blob){ return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(blob); }); }
+function dataURLToBlob(url){
+  const [head, b64] = url.split(','), type = (head.match(/data:([^;]+)/) || [])[1] || 'audio/webm';
+  const bin = atob(b64), arr = new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], {type});
+}
+
+async function buildSaveData(){
+  const sounds = {};
+  try{ const all = await idbAll(); for(const k in all) sounds[k] = await blobToDataURL(all[k]); }catch(e){}
+  return JSON.stringify({app:'memory-garden', format:1, savedAt:store.savedAt || Date.now(), store, sounds});
+}
+function parseSaveData(text){
+  let d = null; try{ d = JSON.parse(text); }catch(e){}
+  return (d && d.app === 'memory-garden' && d.store && typeof d.store === 'object') ? d : null;
+}
+async function applySaveData(d){
+  token++; R = null; P = null;
+  store = migrate(d.store); store.savedAt = d.savedAt || Date.now(); saveLocalOnly();
+  if(d.sounds && typeof d.sounds === 'object'){
+    for(const k of Object.keys(SOUNDBUF)) delete SOUNDBUF[k];
+    try{ const old = await idbAll(); for(const k in old) if(!(k in d.sounds)) await idbDel(k); }catch(e){}
+    for(const k in d.sounds){
+      try{
+        const blob = dataURLToBlob(d.sounds[k]);
+        try{ await idbPut(k, blob); }catch(e){}
+        const b = trimBuffer(await decodeBlob(blob)); if(b) SOUNDBUF[k] = b;
+      }catch(e){}
+    }
+  }
+  ['modal','manage','editor','studio','needVoice','savefile'].forEach(id => $(id).classList.remove('on'));
+  renderPlayers(); show('players');
+}
+
+function scheduleFileWrite(){
+  if(!fileHandle || fileStatus !== 'ok') return;
+  fileDirty = true; clearTimeout(fileTimer);
+  fileTimer = setTimeout(writeFile, 1200);
+}
+async function writeFile(){
+  if(!fileHandle) return;
+  if(fileWriting){ fileDirty = true; return; }
+  fileWriting = true; fileDirty = false;
+  try{
+    const w = await fileHandle.createWritable();
+    await w.write(await buildSaveData()); await w.close();
+    lastFileWrite = Date.now(); fileStatus = 'ok';
+  }catch(e){
+    fileStatus = (e && e.name === 'NotAllowedError') ? 'needs-permission' : 'error';
+  }
+  fileWriting = false;
+  renderFileStatus();
+  if(fileDirty && fileStatus === 'ok') scheduleFileWrite();
+}
+// Read the file: if it is newer than this browser's copy, load it; otherwise bring the file up to date.
+async function syncWithFile(){
+  try{
+    const d = parseSaveData(await (await fileHandle.getFile()).text());
+    fileStatus = 'ok';
+    if(d && (d.savedAt || 0) > (store.savedAt || 0)) await applySaveData(d);
+    else await writeFile();
+  }catch(e){ fileStatus = (e && e.name === 'NotAllowedError') ? 'needs-permission' : 'error'; }
+  renderFileStatus();
+}
+async function initSaveFile(){
+  if(!FS_OK || EMBEDDED) return;
+  try{ await SOUNDS_PROMISE; }catch(e){}
+  try{ fileHandle = await metaGet('saveFile'); }catch(e){ fileHandle = null; }
+  if(!fileHandle) return;
+  let perm = 'prompt';
+  try{ perm = await fileHandle.queryPermission({mode:'readwrite'}); }catch(e){}
+  if(perm === 'granted') await syncWithFile();
+  else { fileStatus = 'needs-permission'; renderFileStatus(); }
+}
+async function reconnectFile(){
+  if(!fileHandle) return;
+  try{
+    const perm = await fileHandle.requestPermission({mode:'readwrite'});
+    if(perm === 'granted') await syncWithFile();
+    else saveMsg("The browser wasn't allowed to use the save file. Progress is still kept in this browser.", true);
+  }catch(e){ saveMsg("Couldn't reconnect the save file: it may have been moved or renamed. Choose it again below.", true); }
+  renderFileStatus();
+}
+async function createSaveFile(){
+  try{
+    const h = await window.showSaveFilePicker({suggestedName:'memory-garden-data.json', types:SAVE_TYPES});
+    fileHandle = h; fileStatus = 'ok';
+    try{ await metaPut('saveFile', h); }catch(e){}
+    await writeFile();
+    if(fileStatus === 'ok') saveMsg(`Saved to ${h.name}. From now on it updates automatically.`);
+  }catch(e){ if(!(e && e.name === 'AbortError')) saveMsg("Couldn't create the save file. Try a different folder.", true); }
+  renderFileStatus();
+}
+async function openSaveFile(){
+  try{
+    const [h] = await window.showOpenFilePicker({types:SAVE_TYPES, multiple:false});
+    const d = parseSaveData(await (await h.getFile()).text());
+    if(!d){ saveMsg("That file isn't a Memory Garden save file.", true); return; }
+    const perm = await h.requestPermission({mode:'readwrite'});
+    if(perm !== 'granted'){ saveMsg('The browser needs permission to keep that file updated. Please try again and choose Allow.', true); return; }
+    fileHandle = h; fileStatus = 'ok';
+    try{ await metaPut('saveFile', h); }catch(e){}
+    await applySaveData(d);
+    renderFileStatus();
+  }catch(e){ if(!(e && e.name === 'AbortError')) saveMsg("Couldn't open that file.", true); }
+}
+async function forgetSaveFile(){
+  fileHandle = null; fileStatus = 'none';
+  try{ await metaDel('saveFile'); }catch(e){}
+  saveMsg('Stopped using the save file. The file itself was not deleted.');
+  renderFileStatus();
+}
+async function downloadBackup(){
+  try{
+    const blob = new Blob([await buildSaveData()], {type:'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    const d = new Date(), pad = n => String(n).padStart(2,'0');
+    a.download = `memory-garden-backup-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    saveMsg('Backup downloaded (look in your Downloads folder).');
+  }catch(e){ saveMsg("Couldn't make the backup.", true); }
+}
+async function loadBackupFile(file){
+  const d = parseSaveData(await file.text());
+  if(!d){ saveMsg("That file isn't a Memory Garden save file.", true); return; }
+  await applySaveData(d);
+  if(fileHandle && fileStatus === 'ok') await writeFile();
+}
+
+/* ---------- Save file screen ---------- */
+function saveMsg(text, bad){ const m = $('saveMsg'); if(m){ m.textContent = text; m.style.color = bad ? '#8A2E2E' : '#46525E'; } }
+function fileStatusText(){
+  if(!FS_OK) return "This browser can't keep a save file updated automatically. Use Chrome or Edge for that, or use the backup buttons below.";
+  if(!fileHandle) return 'No save file yet. Progress is only kept inside this browser.';
+  const name = fileHandle.name;
+  if(fileStatus === 'ok') return `✅ Saving automatically to ${name}` + (lastFileWrite ? ` (last saved ${new Date(lastFileWrite).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}).` : '.');
+  if(fileStatus === 'needs-permission') return `⚠️ ${name} needs reconnecting. Progress is still kept in this browser and will be copied to the file when you reconnect.`;
+  return `⚠️ Couldn't write to ${name}. It may have been moved, renamed or opened elsewhere. Choose it again below.`;
+}
+function renderFileStatus(){
+  const st = $('saveStatus'); if(st) st.textContent = fileStatusText();
+  const has = !!fileHandle;
+  $('sfCreate').style.display = FS_OK ? '' : 'none';
+  $('sfOpen').style.display = FS_OK ? '' : 'none';
+  $('sfForget').style.display = has ? '' : 'none';
+  $('sfReconnect').style.display = (has && fileStatus === 'needs-permission') ? '' : 'none';
+  $('reconnectBtn').style.display = (has && fileStatus === 'needs-permission') ? '' : 'none';
+}
+function openSaveScreen(){
+  ['modal','manage'].forEach(id => $(id).classList.remove('on'));
+  saveMsg(''); const o = $('sfOpen'); o.dataset.armed = ''; o.textContent = 'Use an existing save file…';
+  renderFileStatus(); $('savefile').classList.add('on');
+}
+
+$('closeSave').addEventListener('click', () => { $('savefile').classList.remove('on'); });
+$('openSave1').addEventListener('click', openSaveScreen);
+$('openSave2').addEventListener('click', openSaveScreen);
+$('sfCreate').addEventListener('click', createSaveFile);
+$('sfReconnect').addEventListener('click', reconnectFile);
+$('sfForget').addEventListener('click', forgetSaveFile);
+$('sfOpen').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if(!b.dataset.armed){ b.dataset.armed = '1'; b.textContent = "Tap again: this replaces this browser's players with the file's"; return; }
+  b.dataset.armed = ''; b.textContent = 'Use an existing save file…'; openSaveFile();
+});
+$('sfDownload').addEventListener('click', downloadBackup);
+$('sfLoad').addEventListener('click', () => $('sfFile').click());
+$('sfFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if(f) loadBackupFile(f); });
+holdToOpen($('reconnectBtn'), reconnectFile);
+
+if(EMBEDDED){
+  ['openSave1','openSave2'].forEach(id => $(id).style.display = 'none');
+  $('openStudio').textContent = '🔈 Speech sounds';
+  document.querySelectorAll('#studio ul').forEach(u => u.style.display = 'none');
+}
+
+renderPlayers();
+initSaveFile();
+</script>
+</body>
+</html>
