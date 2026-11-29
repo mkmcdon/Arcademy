@@ -12,5 +12,4 @@ Plain HTML and CSS, no build step. Open `index.html` in a browser to preview.
 
 ## Placeholders to update
 
-- `hello@turnkeyunlimited.com` (contact and "Get" buttons) until that mailbox exists.
 - Age ranges and the "few weeks" turnaround for custom games.
