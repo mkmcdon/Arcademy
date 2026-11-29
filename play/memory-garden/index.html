@@ -1099,7 +1099,7 @@ async function runRound(){
   renderSlots(n);
   buildBoard();
   setStatus('watch');
-  await speak(R.round === 1 ? (g==='bunny' ? 'Watch. Then tap them backwards.' : 'Watch carefully.') : 'Watch.', t);
+  await speak(R.round === 1 ? (g==='bunny' ? 'Watch. Then tap them backwards.' : g==='fire' ? 'Watch carefully and repeat the sequence after me.' : g==='parade' ? 'Watch carefully, then tap the animals in the same order.' : 'Watch carefully.') : 'Watch.', t);
   await pause(250, t);
 
   const tm = timing();
@@ -2510,7 +2510,7 @@ function pipHint(){
   if(goal) return {text: goalLine(world, goal)};
   const left = GROUPS.find(gr => groupOpen(gr) && !worldDone(gr.world));
   if(left){ const goal2 = goalOf(left.world); return {text: goalLine(left.world, goal2)}; }
-  return {text:'All your worlds are shining. Thank you, friend!'};
+  return {text:'We made it to Star City. Thank you, friend!'};
 }
 function goalLine(world, goal){
   const need = goal.d[3] - spendableIn(world), c = curOf(world);
@@ -2535,24 +2535,24 @@ function journeyProgress(){
 /* ---------- Story ---------- */
 // pic: [world, area] whose picture is shown
 const STORY = {
-  intro:{pic:['garden',0], t:"Hi, I'm Pip. I'm a little firefly. My family flew up into the sky to become stars, and my light went dim. Now my garden is fast asleep. Every star you earn helps it wake up. Will you help me?"},
-  'garden-1':{pic:['garden',1], t:"Look, the meadow is awake! The bees are buzzing, and my light is a little brighter. I can hear water over there. Let's go and find the pond!"},
-  'garden-2':{pic:['garden',2], t:"Splash! The pond is full of friends. From the top of the hill, I can see the sea! But first, the veggie patch needs waking up. Let's plant some seeds."},
-  'garden-3':{pic:['garden',3], t:"Yum, the veggie patch is growing! The rabbit says there is an orchard full of trees nearby. Let's go and see."},
-  'garden-4':{pic:['garden',4], t:"The orchard is full of birds singing. The owl showed me a little cottage. I wonder who lives there?"},
-  'garden-done':{pic:['garden',4], t:"The whole garden is glowing, and so am I! Thank you, friend. You can visit the garden any time you like."},
-  'open-ocean':{pic:['ocean',0], t:"Guess what? I found a path down to the sea! A sea turtle called Shelly is waving at us. The sea friends need shells to build their home. New games are ready to give you shells. Let's go to the beach!"},
-  'ocean-1':{pic:['ocean',1], t:"The beach is busy now! Shelly says the water is warm and shallow here. Let's look for fish."},
+  intro:{pic:['garden',0], t:"Hi, I'm Pip. I'm a little firefly. My family flew up to Star City, high in the sky, and my light is too small to follow them. Each time we fill a place in my world, my light gets brighter. Play games to earn stars, and let's start with the meadow. Will you help me?"},
+  'garden-1':{pic:['garden',1], t:"The meadow is full! The bees are buzzing, and my light is a little brighter. I can hear water nearby. Let's fill the pond next."},
+  'garden-2':{pic:['garden',2], t:"Splash! The pond is full of friends, and my light is brighter again. Next is the veggie patch. Let's plant some seeds."},
+  'garden-3':{pic:['garden',3], t:"Yum, the veggie patch is growing, and so is my light! The rabbit wants to show us the orchard. Let's go!"},
+  'garden-4':{pic:['garden',4], t:"The orchard is full of birds singing, and my light is much brighter. The last place in the garden is my home, the little cottage. Let's make it cozy."},
+  'garden-done':{pic:['garden',4], t:"The whole garden is glowing, and so am I! Thank you, friend. You can play in the garden any time you like."},
+  'open-ocean':{pic:['ocean',0], t:"Guess what? Your glowing games lit up lanterns all the way down the hill to the sea! To get to Star City, we have to cross the sea. This is Shelly the sea turtle. She will help us. New games give you shells for the ocean. Let's go to the beach!"},
+  'ocean-1':{pic:['ocean',1], t:"The beach is busy now, and my light is brighter! Shelly says the water is warm and shallow here. Let's look for fish."},
   'ocean-2':{pic:['ocean',2], t:"The shallows are sparkling with fish! Shelly wants to show us the reef, where the octopus lives."},
-  'ocean-3':{pic:['ocean',3], t:"The reef is bright and busy. Look out there, past the waves. Let's sail out to the open sea!"},
-  'ocean-4':{pic:['ocean',4], t:"A whale sang us a song! Over there is an island with a tall mountain. Let's go and explore."},
-  'ocean-done':{pic:['ocean',4], t:"The whole ocean is shining! Shelly is so happy. You can swim with your sea friends any time."},
-  'open-space':{pic:['space',0], t:"Shelly found an old map! It shows a rocket that can fly all the way up to the stars, where my family is. The rocket needs moon gems. Brave new games are ready to give you gems. Let's look at the night sky!"},
-  'space-1':{pic:['space',1], t:"The night sky is twinkling! I can see the rocket's launch pad from here. Let's get it ready."},
-  'space-2':{pic:['space',2], t:"Three, two, one, blast off! We landed on the moon. Let's build a moon base."},
-  'space-3':{pic:['space',3], t:"Our moon base is cozy. A friendly alien says my family lives past the planets. Let's fly on!"},
-  'space-4':{pic:['space',4], t:"The planets are beautiful. I can see a city made of stars. I think my family is there!"},
-  'space-done':{pic:['space',4], t:"We did it! The whole sky is shining, and look, there's my family! They say I can glow as bright as I like now. Thank you for helping me, friend. You can visit all your worlds whenever you want."},
+  'ocean-3':{pic:['ocean',3], t:"The reef is bright and busy, and so is my light. Next, we sail past the waves to the open sea!"},
+  'ocean-4':{pic:['ocean',4], t:"A whale sang us a song! Shelly can see an island from here. Let's swim over and explore."},
+  'ocean-done':{pic:['ocean',4], t:"The whole ocean is shining, and so am I! Shelly is so happy. You can swim with your sea friends any time."},
+  'open-space':{pic:['space',0], t:"Your glowing games lit more lanterns! They led Shelly to a rocket by the sea. The rocket can fly up into the sky, all the way to Star City. It needs moon gems to fly. New games give you moon gems. Let's start with the night sky!"},
+  'space-1':{pic:['space',1], t:"The night sky is twinkling, and my light is twinkling too! Now let's get the rocket ready on the launch pad."},
+  'space-2':{pic:['space',2], t:"Three, two, one, blast off! We landed on the moon, and Shelly came too. Let's build a moon base."},
+  'space-3':{pic:['space',3], t:"Our moon base is cozy. Our space friend says Star City is just past the planets. Let's fly on!"},
+  'space-4':{pic:['space',4], t:"The planets are beautiful, and my light is so bright now. Look, there is Star City! I can see little lights waving. I think it's my family!"},
+  'space-done':{pic:['space',4], t:"We made it to Star City! My family is here, and they are so happy to see me. My light is big and bright now, just like theirs. Thank you for helping me, friend. You can visit all your worlds any time."},
 };
 const STORY_ORDER = Object.keys(STORY);
 function storyRec(){
