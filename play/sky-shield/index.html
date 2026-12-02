@@ -1,106 +1,13 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Math Games</title>
-<link rel="stylesheet" href="fonts/fonts.css">
-<link rel="stylesheet" href="css/platform.css">
-<link rel="stylesheet" href="games/sky-shield/sky-shield.css">
+<title>Mathstorm</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="../mathstorm/">
+<meta http-equiv="refresh" content="0; url=../mathstorm/">
 </head>
 <body>
-
-<!-- WHO IS PLAYING -->
-<section id="players" class="screen on">
-  <div class="splashTitle">🚀 Math Games</div>
-  <div class="splashSub">Who is playing?</div>
-  <div class="players" id="playerList"></div>
-</section>
-
-<!-- HOME: pick a game -->
-<section id="home" class="screen">
-  <div class="homeHead">
-    <button class="who" id="whoBtn" aria-label="Switch player"><div class="av" id="whoAv"></div><div class="whoTx"><div class="pn" id="whoName"></div><div class="sw">👥 Switch player</div></div></button>
-    <div class="pill" aria-label="Stars collected">⭐ <span id="starCount">0</span></div>
-  </div>
-  <div class="homeTitle" id="homeTitle">Pick a game</div>
-  <div class="cards" id="gameCards"></div>
-  <button class="hold" id="holdBtn"><span>⚙︎ Hold for grown-ups</span></button>
-</section>
-
-<!-- A GAME runs in here -->
-<section id="gameScreen" class="screen" style="padding:0">
-  <div id="gameRoot"></div>
-</section>
-
-<!-- PLAYER EDITOR -->
-<div class="modal" id="editor">
-  <div class="sheet" style="max-width:520px">
-    <h2 id="edTitle">New player</h2>
-    <p class="muted">Name</p>
-    <input class="field" id="edName" maxlength="20" autocomplete="off" placeholder="Name">
-    <p class="muted" style="margin-top:14px">Picture</p>
-    <div class="avatars" id="edAvatars"></div>
-    <p class="muted">Color</p>
-    <div class="colors" id="edColors"></div>
-    <div class="btnRow" style="margin-top:18px">
-      <button class="btn primary" id="edSave">Save</button>
-      <button class="btn" id="edCancel">Cancel</button>
-      <button class="btn danger" id="edDelete">Delete player</button>
-    </div>
-  </div>
-</div>
-
-<!-- GROWN-UPS PANEL -->
-<div class="modal" id="panel">
-  <div class="sheet">
-    <div class="sheetHead"><button type="button" class="btn primary" id="closePanel" data-close-panel>✕ Close</button><h2>Grown-ups: <span id="gpName"></span></h2></div>
-
-    <h3>Multiplication facts</h3>
-    <p class="muted">Each square is one fact (3 × 7 and 7 × 3 count as one). Hover a square for details. "Knows it fast" means right 3 times in a row, each in under 4 seconds.</p>
-    <div class="factGrid" id="factGrid"></div>
-    <div class="legend" id="factLegend"></div>
-    <p class="muted" id="otherFacts" style="margin-top:10px"></p>
-
-    <h3>Tricky facts</h3>
-    <p class="muted">Missed recently or often. The games bring these back more often until they stick.</p>
-    <div class="chips" id="trickyList"></div>
-
-    <div id="gamePanels"></div>
-
-    <h3>Recent games</h3>
-    <table class="simple" id="histTable"></table>
-
-    <h3>Settings</h3>
-    <label class="toggle"><input type="checkbox" id="setSound"> Sound effects</label>
-    <label class="toggle"><input type="checkbox" id="setVoice"> Read the story and answers aloud</label>
-    <div class="btnRow"><button class="btn" id="editPlayer">Edit name and picture</button></div>
-
-    <h3>Saving and moving to another computer</h3>
-    <p class="muted">Progress is always saved in this browser. A save file keeps a copy outside the browser that updates by itself. Put it in your OneDrive folder and open the same file on the other computer to share the players.</p>
-    <div id="fileBox"></div>
-    <p class="muted" style="margin-top:14px">Or move players by file (works in any browser): download a profile here, then on the other computer tap "Load a player" on the "Who is playing?" screen. Loading never erases anyone: the copy played most recently wins.</p>
-    <div class="btnRow">
-      <button class="btn" id="profileBtn">Download profile</button>
-      <button class="btn" id="backupBtn">Download all players</button>
-      <button class="btn" id="loadBtn">Load a profile or save file…</button>
-    </div>
-    <p class="muted" id="backupMsg"></p>
-    <h3>Remove a player</h3>
-    <p class="muted">Reset keeps the player but erases their levels, stars and fact history. Delete removes the player completely. Download their profile first if you might want them back.</p>
-    <div class="btnRow"><button class="btn danger" id="resetBtn">Reset this player's progress</button><button class="btn danger" id="deletePlayerBtn">Delete this player</button></div>
-    <div class="btnRow" style="margin-top:22px"><button type="button" class="btn primary" id="closePanel2" data-close-panel>Close</button></div>
-  </div>
-</div>
-
-<div class="toast" id="toast" role="status"></div>
-<input type="file" id="loadFile" accept=".json,application/json" hidden>
-<script>window.ARCADEMY_DEMO=true;</script>
-<script src="js/platform.js"></script>
-<!-- Games: add a new game by adding its script here -->
-<script src="games/sky-shield/towns.js"></script>
-<script src="games/sky-shield/town-life.js"></script>
-<script src="games/sky-shield/ten-key.js"></script>
-<script src="games/sky-shield/sky-shield.js"></script>
+<p>Sky Shield is now called Mathstorm. <a href="../mathstorm/">Play the Mathstorm demo</a>.</p>
 </body>
 </html>

@@ -1,5 +1,5 @@
 /* =====================================================================
-   Sky Shield: the number pad (10-key) picture.
+   Mathstorm: the number pad (10-key) picture.
    A drawing of a keyboard's number pad with a see-through right hand on
    it. Each finger rests on its home key and reaches to the key it should
    press, so a child can see which finger to use without looking down.

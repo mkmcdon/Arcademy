@@ -10,7 +10,7 @@
 
    A game definition looks like:
      MG.register({
-       id: 'sky-shield', name: 'Sky Shield', icon: '☄️', skill: 'Multiplication facts',
+       id: 'sky-shield', name: 'Mathstorm', icon: '☄️', skill: 'Multiplication facts',
        progress(player){ return 'Town 3 of 10'; },   // short line on the game card
        start(ctx){ ... }                               // ctx described in startGame()
      });
