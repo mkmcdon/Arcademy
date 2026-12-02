@@ -1,5 +1,5 @@
 /* =====================================================================
-   MathGames platform
+   Mathstorm platform
    - Players (each child has their own name, avatar and progress)
    - Saved progress in the browser (localStorage), plus portable profiles: an auto-updated save
      file (Chrome/Edge) and per-player profile files that load on another computer
@@ -369,7 +369,7 @@ MG.openPanel = openPanel;
    that was played most recently wins. Players only on one side are kept.
    ===================================================================== */
 const FS_OK = typeof window.showSaveFilePicker === 'function' && typeof window.showOpenFilePicker === 'function';
-const FILE_TYPES = [{ description: 'Math Games save file', accept: { 'application/json': ['.json'] } }];
+const FILE_TYPES = [{ description: 'Mathstorm save file', accept: { 'application/json': ['.json'] } }];
 let fileHandle = null, fileState = 'none', fileTimer = null, fileErr = '';   // none | connected | needs-permission | error
 
 function idb(){
@@ -387,7 +387,7 @@ function mergeIncoming(data){
   let incoming;
   if(data && data.kind === 'mathgames-player' && data.player) incoming = [data.player];
   else if(data && Array.isArray(data.players)) incoming = data.players;
-  else throw new Error('this is not a Math Games file');
+  else throw new Error('this is not a Mathstorm file');
   store.deleted = Object.assign({}, data.deleted || {}, store.deleted || {});
   const out = { added: [], newer: [], same: [] };
   incoming.forEach(raw => {

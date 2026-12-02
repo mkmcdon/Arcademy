@@ -28,13 +28,13 @@ const SHIELD_MAX = 5;
 const STORY = [
   { art: '🌌 ☄️', text: 'Far out in space, a huge, grumpy space rock called the Grumbler wandered too close to the Sun. CRACK! It split into hundreds of pieces.' },
   { art: '☄️ ☄️ 🏘️', text: 'Now those pieces are falling toward Number Valley, and the families, farms and towns down there need protection.' },
-  { art: '🧑‍✈️ 🛡️', text: 'Hello! I\'m Commander Rivera, leader of the Storm Patrol. A glowing shield covers each town, but every rock that hits it drains some of its power.' },
+  { art: '🧑‍✈️ 🛡️', text: 'Hello! I\'m Commander Rivera, leader of the Mathstorm team. A glowing shield covers each town, but every rock that hits it drains some of its power.' },
   { art: '🔢 📡', text: 'Here\'s the tricky part. The Grumbler was made of number crystals, so every piece carries a math puzzle. The answer to the puzzle is that rock\'s secret coordinates.' },
   { art: '⌨️ 🚀 💥', text: 'Type the answer and press Enter, or tap FIRE. Your interceptor zooms straight to those coordinates, and BOOM, the rock turns to dust.' },
   { art: '🧑‍🚀 ⭐', text: 'You are our newest cadet, {name}. Your first post is Maplewood Farm, where you\'ll train to type coordinates like a real pilot. Ready?' }
 ];
 const STORY2 = [
-  { art: '🏆 🧑‍✈️', text: 'Amazing work, {name}! Every town in Number Valley is safe, and Commander Rivera has promoted you to Captain of the Storm Patrol!' },
+  { art: '🏆 🧑‍✈️', text: 'Amazing work, {name}! Every town in Number Valley is safe, and Commander Rivera has promoted you to Captain of the Mathstorm team!' },
   { art: '🔭 🌑', text: 'But the big telescope just spotted something. The biggest piece of the Grumbler, its rocky heart, is still out past the Moon, and it\'s grumpier than ever.' },
   { art: '💫 ☄️ ☄️ ☄️', text: 'The Heart is spinning faster and faster, flinging off whole swarms of meteors. They fly faster than the rocks in Number Valley, and lots of them come at once.' },
   { art: '🛰️ 🪐 💎', text: 'Out there is the Starlight Frontier: space stations, ice moons, crystal mines and farms on Mars. Their shields are brand new, and they need a fast pilot.' },
