@@ -154,12 +154,29 @@
     });
   }
 
+  // Speech voice: the same American English voice and pitch as Mathstorm and Memory Garden.
+  // Preferred, in order: Natural (Edge), Google US (Chrome), Samantha (Apple), Aria, Jenny.
+  var VOICE = null;
+  function pickVoice() {
+    try {
+      var vs = speechSynthesis.getVoices(); if (!vs.length) return;
+      var us = function (v) { return /^en[-_]US/i.test(v.lang); };
+      var named = [/natural/i, /google us/i, /samantha/i, /aria/i, /jenny/i];
+      VOICE = null;
+      for (var i = 0; i < named.length && !VOICE; i++) VOICE = vs.find(function (v) { return us(v) && named[i].test(v.name); }) || null;
+      VOICE = VOICE || vs.find(us) || vs.find(function (v) { return /^en/i.test(v.lang) && !/^en[-_]GB/i.test(v.lang); }) || null;
+    } catch (e) {}
+  }
+  if ('speechSynthesis' in window) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) {} }
+  function voice(u) { if (!VOICE) pickVoice(); if (VOICE) u.voice = VOICE; u.lang = 'en-US'; u.pitch = 1.05; return u; }
+
   window.MathGame = {
     VERSION: VERSION, LEVELS: LEVELS, level: function (id) { return BY_ID[id] || null; },
     facts: facts, pickRound: pickRound, ready: ready,
     answer: answer, completeLevel: completeLevel, saveState: saveState, home: home,
     isUnlocked: isUnlocked, isDone: isDone, nextLevel: nextLevel, mastered: mastered,
     FAMILIES: FAMILIES, shared: function () { return !!(ctx && ctx._raw.shared); },
-    levelStars: function (id) { return ctx ? starsFor(id) : 0; }
+    levelStars: function (id) { return ctx ? starsFor(id) : 0; },
+    voice: voice
   };
 })();

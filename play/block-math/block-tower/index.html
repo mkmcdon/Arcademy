@@ -216,7 +216,7 @@ const SFX={
  thud(){tone(110,0,.18,'sine',.45,55)},
  win(){[523,659,784,659,784,1047,1319].forEach((f,i)=>tone(f,i*.12,.35,'triangle',.18))}
 };
-function speak(t){if(!PR.sound)return;try{const s=speechSynthesis;s.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.88;u.pitch=1.15;s.speak(u)}catch(e){}}
+function speak(t){if(!PR.sound)return;try{const s=speechSynthesis;s.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.88;MathGame.voice(u);s.speak(u)}catch(e){}}
 
 /* ---------- facts (curriculum comes from MathGame) ---------- */
 const val=f=>f.op==='+'?f.a+f.b:f.a-f.b;

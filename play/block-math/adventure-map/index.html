@@ -243,7 +243,7 @@ const stars=id=>MG.levelStars(id)||0;
 let AC;
 function tone(f,d=.16,t=0,type='triangle',v=.16){if(MUTE)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const o=AC.createOscillator(),g=AC.createGain(),s=AC.currentTime+t;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(v,s+.01);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g).connect(AC.destination);o.start(s);o.stop(s+d+.05)}catch(e){}}
 const sfx={good(){[523,659,784,1047].forEach((f,i)=>tone(f,.2,i*.08))},bad(){tone(240,.22,0,'sine',.14);tone(190,.3,.12,'sine',.12)},thud(){tone(110,.14,0,'square',.06)},step(){tone(880,.05,0,'sine',.05)},win(){[523,659,784,659,784,1047].forEach((f,i)=>tone(f,.24,i*.13))}};
-function say(t){if(MUTE)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.85;u.pitch=1.1;speechSynthesis.speak(u)}catch(e){}}
+function say(t){if(MUTE)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.85;MathGame.voice(u);speechSynthesis.speak(u)}catch(e){}}
 const words=q=>`${q.a} ${q.op=='+'?'plus':'minus'} ${q.b}`;
 const sym=op=>op=='+'?'+':'−';
 

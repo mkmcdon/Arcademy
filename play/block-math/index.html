@@ -152,7 +152,7 @@ const MG=window.MathGame, LEVELS=MG.LEVELS, ALLFACTS=MG.facts(LEVELS[LEVELS.leng
 const SHARED=false;
 
 /* ---------- speech ---------- */
-function say(t){try{const s=speechSynthesis;s.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.88;u.pitch=1.15;s.speak(u)}catch(e){}}
+function say(t){try{const s=speechSynthesis;s.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.88;MathGame.voice(u);s.speak(u)}catch(e){}}
 $$('.say').forEach(b=>{b.innerHTML=SPK;if(b.dataset.say)b.onclick=()=>say(b.dataset.say)});
 
 /* ---------- buddy art: a MUS block of n units with a face ---------- */

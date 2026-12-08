@@ -237,7 +237,11 @@ async function cloud(){try{if(!window.claude||!window.claude.use)return;const db
 // ---- voice ----
 let tts=null;
 (async()=>{try{if(window.claude&&window.claude.use)tts=await window.claude.use('tts')}catch(e){}})();
-function webSay(t,rate){try{const s=window.speechSynthesis;if(!s)return;s.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=rate||.8;u.lang='en-US';s.speak(u)}catch(e){}}
+// Same American English voice and pitch as Mathstorm and Memory Garden: Natural (Edge), Google US (Chrome), Samantha (Apple), Aria, Jenny.
+let VOICE=null;
+function pickVoice(){try{const vs=speechSynthesis.getVoices();if(!vs.length)return;const us=v=>/^en[-_]US/i.test(v.lang);VOICE=[/natural/i,/google us/i,/samantha/i,/aria/i,/jenny/i].map(re=>vs.find(v=>us(v)&&re.test(v.name))).find(Boolean)||vs.find(us)||vs.find(v=>/^en/i.test(v.lang)&&!/^en[-_]GB/i.test(v.lang))||null}catch(e){}}
+if('speechSynthesis' in window){pickVoice();try{speechSynthesis.addEventListener('voiceschanged',pickVoice)}catch(e){}}
+function webSay(t,rate){try{const s=window.speechSynthesis;if(!s)return;s.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=rate||.8;u.lang='en-US';if(!VOICE)pickVoice();if(VOICE)u.voice=VOICE;u.pitch=1.05;s.speak(u)}catch(e){}}
 function say(t,rate){if(tts){tts.speak(t,{rate:rate||.85,language:'en'}).catch(e=>{if(!e||e.code!=='viewer_stopped')webSay(t,rate)})}else webSay(t,rate)}
 
 // ---- garden ----

@@ -243,7 +243,7 @@ const sfx={
  win:()=>[523,659,784,1046,784,1046].forEach((f,i)=>tone(f,.3,'triangle',.16,i*.13))
 };
 const WORDS='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
-function say(t){try{const s=window.speechSynthesis;if(!s)return;s.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.85;u.pitch=1.15;s.speak(u)}catch(e){}}
+function say(t){try{const s=window.speechSynthesis;if(!s)return;s.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.85;MathGame.voice(u);s.speak(u)}catch(e){}}
 const spoken=f=>`${WORDS[f.a]} ${f.op==='+'?'plus':'take away'} ${WORDS[f.b]}`;
 /* ---------- dom helpers ---------- */
 const $=id=>document.getElementById(id);
