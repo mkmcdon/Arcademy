@@ -67,17 +67,9 @@ const BLOCKS = [
 ];
 const ALL = LEVELS.concat(LEVELS2);
 const blockOf = L => BLOCKS[(L.block || 1) - 1];
-/* Arcademy free demo (window.ARCADEMY_DEMO, set by the web build): only the first DEMO_TOWNS towns
-   of Number Valley open, and the Starlight Frontier stays closed. The full game leaves this off. */
-const DEMO_TOWNS = window.ARCADEMY_DEMO ? 6 : 0;
-const FULL_GAME_URL = 'https://arcademy.turnkeyunlimited.com/#games';
-const inDemo = L => !DEMO_TOWNS || (LEVELS.indexOf(L) >= 0 && LEVELS.indexOf(L) < DEMO_TOWNS);
-const opened = (d, B) => DEMO_TOWNS
-  ? (B.n === 1 ? Math.max(1, Math.min(d.unlocked || 1, DEMO_TOWNS)) : 0)
-  : (B.n === 1 ? Math.max(1, d.unlocked || 1) : (d.unlocked2 || 0));
+const opened = (d, B) => B.n === 1 ? Math.max(1, d.unlocked || 1) : (d.unlocked2 || 0);
 /* opens block 2 once all of block 1 is saved; returns true the moment it opens */
 function checkUnlocks(d){
-  if(DEMO_TOWNS) return false;
   if(!d.unlocked2 && LEVELS.every(L => d.best[L.id])){ d.unlocked2 = 1; return true; }
   return false;
 }
@@ -220,11 +212,7 @@ class SkyShield{
       const B = BLOCKS[+arg - 1]; if(!opened(this.d, B)) return;
       this.mapBlock = B.n; if(!this.d[B.seen]) this.story(B.n, 0); else this.townMap();
     }
-    if(what === 'town'){
-      const L = arg === 'training' ? TRAINING : ALL.find(X => X.id === arg);
-      if(L !== TRAINING && !inDemo(L)) this.demoEnd(); else this.briefing(L);
-    }
-    if(what === 'full') window.open(FULL_GAME_URL, '_blank');
+    if(what === 'town') this.briefing(arg === 'training' ? TRAINING : ALL.find(L => L.id === arg));
     if(what === 'play') this.countdown();
     if(what === 'resume') this.resume();
     if(what === 'home'){ MG.hush(); this.ctx.exit(); }
@@ -254,7 +242,7 @@ class SkyShield{
     const open = opened(d, B);
     let cards = B.levels.map((L, i) => {
       const locked = i >= open, best = d.best[L.id] || 0, next = !locked && i === open - 1 && !best;
-      return `<button class="ssTownCard ${locked ? (DEMO_TOWNS && i >= DEMO_TOWNS ? 'locked demoLock' : 'locked') : ''} ${next ? 'next' : ''} ${L.drill ? 'drill' : ''}" data-go="town" data-arg="${L.id}">
+      return `<button class="ssTownCard ${locked ? 'locked' : ''} ${next ? 'next' : ''} ${L.drill ? 'drill' : ''}" data-go="town" data-arg="${L.id}">
         <span class="ic">${locked ? '🔒' : L.icon}</span><span class="tn">${i + 1}. ${MG.esc(L.name)}</span>
         <span class="ls">${L.drill ? '⌨️ ' : ''}${MG.esc(L.lesson)}</span><span class="st">${best ? '⭐'.repeat(best) : locked ? '' : 'Not saved yet'}</span></button>`;
     }).join('');
@@ -268,19 +256,10 @@ class SkyShield{
       const isOpen = opened(d, X) > 0;
       return `<button class="ssTab ${X.n === B.n ? 'on' : ''} ${isOpen ? '' : 'locked'}" data-go="block" data-arg="${X.n}" ${isOpen ? '' : 'disabled'}>${isOpen ? X.icon : '🔒'} ${MG.esc(X.name)}</button>`;
     }).join('');
-    const teaser = DEMO_TOWNS ? `<p class="ssTeaser">🔒 This free demo has ${DEMO_TOWNS} towns. The full game has ${LEVELS.length + LEVELS2.length} towns, every times table and division. <a href="${FULL_GAME_URL}" target="_blank" rel="noopener">Grown-ups: get the full game</a></p>`
-      : !d.unlocked2 ? `<p class="ssTeaser">🔒 Save all ${LEVELS.length} towns in Number Valley to open a new adventure out in space! (${saved} of ${LEVELS.length} saved)</p>` : '';
+    const teaser = !d.unlocked2 ? `<p class="ssTeaser">🔒 Save all ${LEVELS.length} towns in Number Valley to open a new adventure out in space! (${saved} of ${LEVELS.length} saved)</p>` : '';
     this.overlay(`<div class="ssTabs">${tabs}</div><h2>${MG.esc(B.name)}</h2><p class="muted">${MG.esc(B.blurb)}</p>
       <div class="ssTowns">${cards}</div>${B.n === 1 ? teaser : ''}
       <div class="ssBtns"><button class="ssSoft" data-go="home">🎮 All games</button><button class="ssSoft" data-go="players">👥 Switch player</button><button class="ssSoft" data-go="story">📖 Story</button></div>`, true);
-  }
-  demoEnd(){
-    this.state = 'menu'; MG.hush();
-    this.overlay(`<div class="ssArt">🔒🚀</div><h2>That's the end of the free demo</h2>
-      <p>The full Mathstorm has ${LEVELS.length + LEVELS2.length} towns, every times table, dividing, and an adventure out in space.</p>
-      <p class="muted">Grown-ups: get it at arcademy.turnkeyunlimited.com</p>
-      <div class="ssBtns"><button class="ssBig" data-go="full">Get the full game</button><button class="ssSoft" data-go="map">Towns</button></div>`);
-    MG.say('That is the end of the free demo. Ask a grown-up about the full game!');
   }
   briefing(level){
     this.level = level; this.paintBg(); this.state = 'menu'; this.clearField();

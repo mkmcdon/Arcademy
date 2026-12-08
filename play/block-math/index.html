@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Block Math Play</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<meta name="claude:search" content="A start screen for young children learning addition and subtraction with Math-U-See style colored blocks. Each child picks a smiling block buddy as their profile, then chooses one of three games: building a block tower town, feeding block monsters, or crossing islands on block bridges. Progress through the facts, from plus zero to minus nine with mixed reviews, is saved per child and shared across the games.">
+<style>
+/* VOICE: cheerful toy box, almost no reading needed; everything speaks when tapped
+   IDEA: the family's block set as a cast of characters; each child is a block buddy
+   PICTURE: big smiling block buddies on a wooden shelf, three game doors as picture cards
+   COLOUR and TYPE: open sky blue over a warm wood shelf, the ten MUS block colors as accents; Baloo 2
+   LAYOUT: one screen per step, huge tap targets, bottom-left home button over the games */
+:root{color-scheme:light;--sky1:#8fd3ff;--sky2:#e3f5ff;--wood:#c98a4b;--wood2:#a86b33;--ink:#23204a;--go:#3fae49;--accent:#ff4f7b;--card:#fff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;font:18px/1.3 "Baloo 2",system-ui,sans-serif;color:var(--ink);background:linear-gradient(var(--sky1),var(--sky2) 75%);user-select:none;-webkit-user-select:none;touch-action:manipulation;overflow-x:clip}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:4px solid #1f3f8f;outline-offset:3px}
+.scr{min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.scr[hidden]{display:none}
+h1{font-size:clamp(34px,7vw,56px);line-height:1.05;margin:6px 0 2px;text-align:center;font-weight:800;color:#fff;text-shadow:0 3px 0 #1f3f8f,0 6px 14px rgba(20,40,90,.25)}
+h2{font-size:clamp(26px,5vw,38px);line-height:1.05;margin:4px 0 10px;text-align:center;font-weight:800}
+.say{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.15);vertical-align:middle;margin-left:8px}
+.say svg{width:28px;height:28px}
+.shelf{width:min(100%,980px);margin-top:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;padding:18px 18px 26px;background:linear-gradient(#d99a5b,var(--wood));border-radius:22px;box-shadow:inset 0 -12px 0 var(--wood2),0 10px 24px rgba(60,30,0,.18)}
+.kid{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px 10px;background:var(--card);border-radius:20px;box-shadow:0 6px 0 rgba(0,0,0,.14);min-height:200px;transition:transform .15s}
+.kid:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.14)}
+.kid svg{width:100%;height:130px}
+.kid b{font-size:24px;line-height:1.1;text-align:center;overflow-wrap:anywhere}
+.kid.new{background:rgba(255,255,255,.55);border:4px dashed #fff;box-shadow:none;justify-content:center}
+.kid.new .plus{width:84px;height:84px;border-radius:50%;background:var(--go);color:#fff;font-size:64px;line-height:84px;text-align:center;font-weight:800;box-shadow:0 5px 0 #2e7d32}
+.buddies{width:min(100%,980px);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:16px 14px 24px;background:linear-gradient(#d99a5b,var(--wood));border-radius:22px;box-shadow:inset 0 -12px 0 var(--wood2)}
+@media(max-width:560px){.buddies{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.bud{border-radius:16px;padding:6px 2px;background:rgba(255,255,255,.35);transition:transform .15s,background .15s}
+.bud svg{width:100%;height:120px;display:block}
+.bud[aria-pressed=true]{background:#fff;transform:scale(1.06);box-shadow:0 0 0 5px #ffd400}
+.namebox{display:flex;gap:10px;align-items:center;margin-top:16px;width:min(100%,560px)}
+.namebox input{flex:1;font:700 26px "Baloo 2",system-ui;padding:10px 16px;border-radius:16px;border:3px solid #fff;background:#fff;color:var(--ink);min-height:60px}
+.big{min-height:76px;padding:8px 34px;border-radius:40px;background:var(--go);color:#fff;font-size:32px;font-weight:800;box-shadow:0 6px 0 #2e7d32;margin-top:18px}
+.big:disabled{background:#a9b4c2;box-shadow:0 6px 0 #7f8a99}
+.big:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 #2e7d32}
+.small{min-height:48px;padding:4px 18px;border-radius:24px;background:#fff;font-weight:700;box-shadow:0 4px 0 rgba(0,0,0,.14)}
+.top{width:min(100%,1040px);display:flex;align-items:center;gap:12px}
+.me{display:flex;align-items:center;gap:6px;background:#fff;border-radius:40px;padding:4px 18px 4px 6px;box-shadow:0 4px 0 rgba(0,0,0,.14);min-height:64px}
+.me svg{width:54px;height:62px}
+.me b{font-size:26px;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top .sp{flex:1}
+.trailw{width:min(100%,1040px);margin-top:14px;background:rgba(255,255,255,.6);border-radius:20px;padding:10px 10px 6px}
+.trailw p{margin:0 6px 4px;font-weight:700;font-size:20px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.trail{display:flex;gap:8px;overflow-x:auto;padding:6px 4px 10px;scroll-snap-type:x proximity}
+.bead{flex:none;width:62px;height:72px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:22px;line-height:1;scroll-snap-align:center;position:relative;color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.bead.add{background:#3fae49}.bead.sub{background:#f7941d}.bead.rev{background:#8d6bd1}
+.bead.lock{background:#c7cfdb;color:#fff;box-shadow:0 4px 0 #a3adbb}
+.bead .st{font-size:13px;letter-spacing:-1px;color:#ffe14d;text-shadow:0 1px 0 rgba(0,0,0,.35);margin-top:4px;height:14px}
+.bead.next{animation:pulse 1.4s ease-in-out infinite;outline:4px solid #fff}
+@keyframes pulse{50%{transform:translateY(-5px)}}
+.doors{width:min(100%,1040px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px;flex:1;align-content:start}
+@media(max-width:700px){.doors{grid-template-columns:minmax(0,1fr)}}
+.door{border-radius:24px;overflow:hidden;background:#fff;box-shadow:0 8px 0 rgba(0,0,0,.16);display:flex;flex-direction:column;text-align:left;transition:transform .15s}
+.door:active{transform:translateY(5px);box-shadow:0 3px 0 rgba(0,0,0,.16)}
+.door svg{width:100%;height:auto;aspect-ratio:16/10;display:block}
+@media(max-width:700px){.door{flex-direction:row;align-items:center}.door svg{width:44%;aspect-ratio:4/3}}
+.door b{display:block;font-size:26px;padding:8px 16px 0;line-height:1.1}
+.door .prog{margin:0 16px 4px;height:10px;border-radius:5px;background:#e3e8f0;overflow:hidden}.door .prog i{display:block;height:100%;background:#3fae49;border-radius:5px}
+.door em{display:block;font-style:normal;font-weight:700;padding:0 16px 12px;font-size:16px;color:#2e7d32}
+.door span{display:block;padding:0 16px 12px;font-size:17px;color:#5d5a7a}
+#game{position:fixed;inset:0;background:#000;z-index:10}
+#game iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#8fd3ff}
+#homeBtn{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.25),0 0 0 3px rgba(31,63,143,.35);display:grid;place-items:center;z-index:2;opacity:.92}
+#homeBtn svg{width:32px;height:32px}
+.gear{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.7);display:grid;place-items:center;position:relative}
+.gear svg{width:28px;height:28px}
+.gear i{position:absolute;inset:-4px;border-radius:50%;border:4px solid #1f3f8f;clip-path:inset(0 100% 0 0);transition:clip-path 0s}
+.gear.hold i{clip-path:inset(0 0 0 0);transition:clip-path 1.5s linear}
+.hint{font-size:15px;color:#3d4a6b;margin-top:auto;padding-top:14px;text-align:center}
+#grown{align-items:stretch}
+#grown .panel{width:min(100%,760px);margin:0 auto;background:#fff;border-radius:22px;padding:18px 20px;box-shadow:0 8px 24px rgba(20,40,90,.15)}
+#grown h2{text-align:left}
+.prow{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid #e3e8f0}
+.prow svg{width:56px;height:62px}
+.prow .nm{font-weight:800;font-size:22px}
+.prow .meta{font-size:15px;color:#5d5a7a;line-height:1.35}
+.prow .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.prow .acts button{min-height:44px;padding:2px 14px;border-radius:22px;background:#eef2f8;font-weight:700;font-size:16px}
+.prow .acts .del{background:#ffe3e3;color:#b3261e}
+.prow input{font:700 20px "Baloo 2",system-ui;padding:6px 10px;border-radius:10px;border:2px solid #c7cfdb;width:100%;min-height:44px}
+@media(max-width:560px){.prow{grid-template-columns:56px minmax(0,1fr)}.prow .acts{grid-column:1/-1}}
+.note{font-size:15px;color:#5d5a7a;margin:10px 0 0}
+@media(prefers-reduced-motion:reduce){.bead.next{animation:none}*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<section id="who" class="scr">
+  <h1>Block Math Play</h1>
+  <h2>Who is playing? <button class="say" data-say="Who is playing? Tap your block buddy." aria-label="Say it"></button></h2>
+  <div class="shelf" id="kids"></div>
+  <p class="hint" id="syncNote"></p>
+  <div style="margin-top:8px"><button class="gear" id="gear" aria-label="Grown-ups: hold to open"><i></i></button></div>
+</section>
+
+<section id="make" class="scr" hidden>
+  <div class="top"><button class="small" data-go="who">Back</button><span class="sp"></span></div>
+  <h2>Pick your block buddy <button class="say" data-say="Pick your block buddy!" aria-label="Say it"></button></h2>
+  <div class="buddies" id="buds"></div>
+  <form class="namebox" id="nameForm" autocomplete="off">
+    <input id="nameIn" maxlength="14" placeholder="Name (grown-ups can type)" aria-label="Name, optional" enterkeyhint="done">
+  </form>
+  <button class="big" id="makeGo" disabled>Let's play!</button>
+</section>
+
+<section id="play" class="scr" hidden>
+  <div class="top">
+    <div class="me" id="me"></div><span class="sp"></span>
+    <button class="small" data-go="who">Switch player</button>
+  </div>
+  <div class="trailw">
+    <p><span id="nextTxt"></span><button class="say" id="nextSay" aria-label="Say it"></button></p>
+    <div class="trail" id="trail"></div>
+  </div>
+  <div class="doors" id="doors"></div>
+</section>
+
+<section id="grown" class="scr" hidden>
+  <div class="panel">
+    <div class="top"><h2 style="margin:0">For grown-ups</h2><span class="sp"></span><button class="small" data-go="who">Done</button></div>
+    <div id="plist"></div>
+    <p class="note">Progress is saved on this device, and also to your Claude account when you are signed in, so it follows the account to other devices. Levels follow the Math-U-See Alpha order: 0s, 1s, 2s, 9s, 8s, doubles, making 10, making 9, extra facts, then 7s, 6s, 5s, 3s and 4s. Each has a plus level and a minus level, then a mixed review. Each game keeps its own place in that path, so a child practices every level in all three games. A fact counts as known after three right answers in a row.</p>
+  </div>
+</section>
+
+<div id="game" hidden><iframe id="frame" title="Game" allow="autoplay"></iframe><button id="homeBtn" aria-label="Home"></button></div>
+
+<script src="shared/mathgame.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COL=[null,'#8fd14f','#f7941d','#f49ac1','#ffe14d','#7fcdf2','#b9a0dc','#d8c3a0','#8b5a33','#4fb3a0','#1f3f8f'];
+const CNAME=[null,'Green','Orange','Pink','Yellow','Sky','Lilac','Tan','Brown','Teal','Blue'];
+const SPK='<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#1f3f8f"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#1f3f8f" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>';
+const HOUSE='<svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5" stroke="#1f3f8f" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10.5V20h4.5v-5h3v5H18v-9.5" fill="#ff4f7b" stroke="#1f3f8f" stroke-width="2" stroke-linejoin="round"/></svg>';
+const GEAR='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="#1f3f8f" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="#1f3f8f" stroke-width="2.2" stroke-linecap="round"/></svg>';
+const GAMES=[
+ {id:'tower',dir:'block-tower',name:'Block Tower Town',say:'Block Tower Town. Build towers and grow your city!',sub:'Build towers, grow a city',art:artTower},
+ {id:'monster',dir:'monster-feeding',name:'Block Monster Feast',say:'Block Monster Feast. Feed the hungry monsters!',sub:'Feed the hungry monsters',art:artMonster},
+ {id:'bridge',dir:'adventure-map',name:'Block Bridge Quest',say:'Block Bridge Quest. Build bridges across the islands!',sub:'Bridge the islands',art:artBridge}];
+const MG=window.MathGame, LEVELS=MG.LEVELS, ALLFACTS=MG.facts(LEVELS[LEVELS.length-1].id).length;
+/* SHARED=false: each game keeps its own level path per child (Matt, 2026-12-08). true: a level beaten in any game opens it in all. */
+const SHARED=false;
+
+/* ---------- speech ---------- */
+function say(t){try{const s=speechSynthesis;s.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.88;MathGame.voice(u);s.speak(u)}catch(e){}}
+$$('.say').forEach(b=>{b.innerHTML=SPK;if(b.dataset.say)b.onclick=()=>say(b.dataset.say)});
+
+/* ---------- buddy art: a MUS block of n units with a face ---------- */
+function buddy(n,mood){
+  const c=COL[n],h=Math.min(28+n*9,118),w=n>6?44:52,x=50-w/2,y=126-h,dark=n===8||n===10;
+  let lines='';for(let i=1;i<n;i++){const ly=126-i*(h/n);if(ly>y+30)lines+=`<line x1="${x+4}" x2="${x+w-4}" y1="${ly}" y2="${ly}" stroke="rgba(0,0,0,.16)" stroke-width="2"/>`;}
+  const ey=y+15,eye=dark?'#fff':'#23204a',mouth=mood==='o'?`<ellipse cx="50" cy="${ey+11}" rx="4" ry="5" fill="${eye}"/>`:`<path d="M43 ${ey+9} q7 7 14 0" stroke="${eye}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 100 140" aria-hidden="true"><ellipse cx="50" cy="130" rx="${w/2+8}" ry="6" fill="rgba(0,0,0,.18)"/>
+  <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" fill="${c}" stroke="rgba(0,0,0,.22)" stroke-width="2.5"/>
+  <rect x="${x+5}" y="${y+4}" width="6" height="${h-10}" rx="3" fill="rgba(255,255,255,.35)"/>${lines}
+  <circle cx="42" cy="${ey}" r="4.5" fill="${eye}"/><circle cx="58" cy="${ey}" r="4.5" fill="${eye}"/><circle cx="43.5" cy="${ey-1.5}" r="1.5" fill="${dark?'#23204a':'#fff'}"/><circle cx="59.5" cy="${ey-1.5}" r="1.5" fill="${dark?'#23204a':'#fff'}"/>
+  <circle cx="36" cy="${ey+8}" r="3.5" fill="#ff8fa3" opacity=".55"/><circle cx="64" cy="${ey+8}" r="3.5" fill="#ff8fa3" opacity=".55"/>${mouth}</svg>`;
+}
+
+/* ---------- storage: localStorage now, account db when it answers ---------- */
+const LS='mg-hub-v1';
+let P={};                       // id -> profile {id,name,buddy,created,updated,levels,mastery,games,deleted?}
+try{P=JSON.parse(localStorage.getItem(LS))||{}}catch(e){P={}}
+let db=null,uid=null,dbReady=false;const pending={};let cur=null;
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(P))}catch(e){}}
+function touch(p){p.updated=Date.now();saveLocal();queue(p.id)}
+function queue(id){if(!dbReady)return;clearTimeout(pending[id]);pending[id]=setTimeout(()=>push(id),1200)}
+let writing=Promise.resolve();
+function push(id){const p=P[id];if(!p||!db)return;writing=writing.then(()=>db.collection('data/users/'+uid).doc(id).set(JSON.parse(JSON.stringify(p)))).catch(()=>{})}
+(async()=>{
+  try{
+    const user=await claude.use('user');db=await claude.use('db');
+    if(!db||!user)return;uid=await user.id();if(!uid)return;
+    const snap=await Promise.race([db.collection('data/users/'+uid).get(),new Promise((_,r)=>setTimeout(()=>r('timeout'),10000))]);
+    if(snap.metadata&&snap.metadata.fromCache&&!snap.docs.length)return;
+    const remote={};
+    snap.docs.forEach(d=>{const r=d.data();if(!r||!r.id)return;remote[r.id]=r.updated||0;const l=P[r.id];if(!l||(r.updated||0)>(l.updated||0))P[r.id]=JSON.parse(JSON.stringify(r));});
+    saveLocal();dbReady=true;
+    Object.keys(P).forEach(id=>{if(!(id in remote)||(P[id].updated||0)>remote[id])queue(id)});
+    $('#syncNote').textContent='Saved to your account too.';
+    if(!$('#who').hidden)renderWho();
+    if(!$('#play').hidden&&cur&&P[cur])renderPlay();
+  }catch(e){}
+})();
+const live=()=>Object.values(P).filter(p=>!p.deleted).sort((a,b)=>(a.created||0)-(b.created||0));
+const newId=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+/* ---------- screens ---------- */
+function show(id){$$('.scr').forEach(s=>s.hidden=s.id!==id);window.scrollTo(0,0)}
+$$('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='who')renderWho();show(b.dataset.go)});
+
+function renderWho(){
+  const ks=live();
+  $('#kids').innerHTML=ks.map(p=>`<button class="kid" data-id="${esc(p.id)}">${buddy(p.buddy)}<b>${esc(p.name)}</b></button>`).join('')+
+   `<button class="kid new" id="addKid" aria-label="New player"><span class="plus">+</span><b>New</b></button>`;
+  $$('.kid[data-id]').forEach(b=>b.onclick=()=>{const p=P[b.dataset.id];say('Hi '+p.name+'!');openPlay(p.id)});
+  $('#addKid').onclick=()=>{say('Pick your block buddy!');startMake()};
+}
+
+let pick=0;
+function startMake(){
+  pick=0;$('#nameIn').value='';$('#makeGo').disabled=true;
+  $('#buds').innerHTML=[1,2,3,4,5,6,7,8,9,10].map(n=>`<button class="bud" data-n="${n}" aria-pressed="false" aria-label="${CNAME[n]} buddy">${buddy(n)}</button>`).join('');
+  $$('.bud').forEach(b=>b.onclick=()=>{pick=+b.dataset.n;$$('.bud').forEach(x=>x.setAttribute('aria-pressed',x===b));b.innerHTML=buddy(pick,'o');setTimeout(()=>b.innerHTML=buddy(pick),500);$('#makeGo').disabled=false;say(CNAME[pick]+'! '+pick);});
+  show('make');
+}
+function makeProfile(){
+  if(!pick)return;
+  let name=$('#nameIn').value.trim().slice(0,14);
+  if(!name){const base=CNAME[pick];let k=1;name=base;while(live().some(p=>p.name===name))name=base+' '+(++k);}
+  const p={id:newId(),name,buddy:pick,created:Date.now(),levels:{},mastery:{},games:{}};
+  P[p.id]=p;touch(p);say('Hi '+name+'! Pick a game.');openPlay(p.id);
+}
+$('#makeGo').onclick=makeProfile;
+$('#nameForm').onsubmit=e=>{e.preventDefault();$('#nameIn').blur();if(pick)makeProfile()};
+
+function starsOf(p,id,gid){if(SHARED||!gid){const l=p.levels[id];return l?l.stars:0}const g=p.games[gid];return (g&&g.stars&&g.stars[id])||0}
+function levelDone(p,id,gid){return starsOf(p,id,gid)>0}
+function nextOf(p,gid){return LEVELS.find(l=>!levelDone(p,l.id,gid))||null}
+function doneCount(p,gid){return LEVELS.filter(l=>levelDone(p,l.id,gid)).length}
+function spoken(l){return l.kind==='rev'?'a mixed review':l.name}
+function openPlay(id){cur=id;renderPlay();show('play')}
+function renderPlay(){
+  const p=P[cur];
+  $('#me').innerHTML=buddy(p.buddy)+`<b>${esc(p.name)}</b>`;
+  $('.trailw').hidden=!SHARED;
+  const nx=nextOf(p);
+  $('#nextTxt').textContent=nx?'Up next: '+nx.name:'You finished every level!';
+  $('#nextSay').onclick=()=>say(nx?'Up next, '+spoken(nx)+'. Pick any game!':'You finished every level! Wow!');
+  $('#trail').innerHTML=LEVELS.map(l=>{const d=p.levels[l.id],s=d?d.stars:0,open=l.index===0||levelDone(p,LEVELS[l.index-1].id);
+    return `<button class="bead ${open?l.kind:'lock'}${nx&&nx.id===l.id?' next':''}" data-l="${l.id}" aria-label="${esc(l.name)}${s?', '+s+' stars':''}">${esc(l.label)}<span class="st">${'★'.repeat(s)}</span></button>`}).join('');
+  $$('.bead').forEach(b=>b.onclick=()=>{const l=MG.level(b.dataset.l);say(b.classList.contains('lock')?'Not yet! Keep playing to open '+spoken(l)+'.':spoken(l))});
+  const nb=$('.bead.next');if(nb)nb.scrollIntoView({block:'nearest',inline:'center'});
+  $('#doors').innerHTML=GAMES.map(g=>{const gx=SHARED?null:nextOf(p,g.id),dn=SHARED?0:doneCount(p,g.id);
+    const prog=SHARED?'':`<div class="prog"><i style="width:${Math.round(100*dn/LEVELS.length)}%"></i></div><em>${gx?'Next: '+esc(gx.name):'All done!'}</em>`;
+    return `<button class="door" data-g="${g.id}">${g.art()}<div><b>${g.name}</b><span>${g.sub}</span>${prog}</div></button>`}).join('');
+  $$('.door').forEach(b=>b.onclick=()=>launch(GAMES.find(g=>g.id===b.dataset.g)));
+}
+
+/* ---------- running a game ---------- */
+let running=null;
+function launch(g){running=g;say(g.say);$('#frame').src=g.dir+'/index.html';$('#game').hidden=false}
+function closeGame(){$('#game').hidden=true;$('#frame').src='about:blank';running=null;try{speechSynthesis.cancel()}catch(e){};renderPlay();show('play')}
+$('#homeBtn').innerHTML=HOUSE;$('#homeBtn').onclick=closeGame;
+window.addEventListener('message',e=>{
+  const fr=$('#frame');if(!running||e.source!==fr.contentWindow)return;
+  const d=e.data;if(!d||typeof d.type!=='string'||d.type.indexOf('mathgame:')!==0)return;
+  const p=P[cur];if(!p)return;const gid=running.id;
+  if(d.type==='mathgame:ready'){
+    fr.contentWindow.postMessage({type:'mathgame:init',data:{profile:{id:p.id,name:p.name,buddy:p.buddy},shared:SHARED,levels:p.levels,mastery:p.mastery,games:p.games}},'*');return}
+  if(d.type==='mathgame:home'){closeGame();return}
+  if(d.type==='mathgame:answer'&&typeof d.key==='string'&&/^\d{1,2}[+-]\d{1,2}$/.test(d.key)){
+    const m=p.mastery[d.key]||{r:0,w:0,s:0};p.mastery[d.key]={r:m.r+(d.correct?1:0),w:m.w+(d.correct?0:1),s:d.correct?m.s+1:0,t:Date.now()};touch(p)}
+  else if(d.type==='mathgame:level'&&MG.level(d.level)){
+    const st=Math.max(1,Math.min(3,d.stars|0)),c=p.levels[d.level]||{stars:0};
+    p.levels[d.level]={stars:Math.max(c.stars,st),by:gid,t:Date.now()};
+    const g=p.games[gid]||(p.games[gid]={});g.stars=g.stars||{};g.stars[d.level]=Math.max(g.stars[d.level]||0,st);touch(p)}
+  else if(d.type==='mathgame:state'){
+    let s=d.state;try{if(JSON.stringify(s).length>20000)return}catch(x){return}
+    (p.games[gid]||(p.games[gid]={})).state=s;touch(p)}
+});
+
+/* ---------- grown-ups (hold the gear) ---------- */
+const gear=$('#gear');gear.insertAdjacentHTML('beforeend',GEAR);let ht=null;
+const hs=e=>{e.preventDefault();gear.classList.add('hold');ht=setTimeout(()=>{gear.classList.remove('hold');renderGrown();show('grown')},1500)};
+const he=()=>{gear.classList.remove('hold');clearTimeout(ht)};
+gear.addEventListener('pointerdown',hs);['pointerup','pointerleave','pointercancel'].forEach(t=>gear.addEventListener(t,he));
+gear.addEventListener('keydown',e=>{if(e.key==='Enter'){renderGrown();show('grown')}});
+let confirmDel=null;
+function renderGrown(){
+  const ks=live();
+  $('#plist').innerHTML=ks.length?ks.map(p=>{
+    const known=Object.values(p.mastery).filter(m=>m.s>=3).length,nx=nextOf(p);
+    const lv=SHARED?`${doneCount(p)} of ${LEVELS.length} levels done · next: ${nx?esc(nx.name):'all done'}`:GAMES.map(g=>{const x=nextOf(p,g.id);return `${esc(g.name.replace('Block ',''))}: ${doneCount(p,g.id)} of ${LEVELS.length}, next ${x?esc(x.name):'all done'}`}).join('<br>');
+    const tries=Object.values(p.mastery).reduce((a,m)=>a+m.r+m.w,0),right=Object.values(p.mastery).reduce((a,m)=>a+m.r,0);
+    return `<div class="prow" data-id="${esc(p.id)}">${buddy(p.buddy)}<div><div class="nm">${esc(p.name)}</div><div class="meta">${lv}<br>${known} of ${ALLFACTS} facts known · ${tries?Math.round(100*right/tries)+'% right on first try':'no answers yet'}</div></div>
+    <div class="acts">${confirmDel===p.id?'<button class="del" data-a="yes">Yes, delete</button><button data-a="no">Keep</button>':'<button data-a="ren">Rename</button><button class="del" data-a="del">Delete</button>'}</div></div>`}).join(''):'<p>No players yet.</p>';
+  $$('.prow').forEach(r=>{const id=r.dataset.id;r.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{
+    const a=b.dataset.a,p=P[id];
+    if(a==='del'){confirmDel=id;renderGrown()}
+    else if(a==='no'){confirmDel=null;renderGrown()}
+    else if(a==='yes'){confirmDel=null;P[id]={id,deleted:true,created:p.created};touch(P[id]);renderGrown()}
+    else if(a==='ren'){const box=r.querySelector('.nm');box.innerHTML=`<form><input maxlength="14" aria-label="New name"></form>`;const f=box.querySelector('form'),i=f.querySelector('input');i.value=p.name;i.focus();
+      const done=()=>{const v=i.value.trim().slice(0,14);if(v){p.name=v;touch(p)}renderGrown()};f.onsubmit=e=>{e.preventDefault();done()};i.onblur=done;}
+  })});
+}
+
+/* ---------- game door pictures ---------- */
+function blk(x,yb,n,u,w){return `<rect x="${x}" y="${yb-n*u}" width="${w}" height="${n*u}" rx="3" fill="${COL[n]}" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>`}
+function artTower(){return `<svg viewBox="0 0 160 100" aria-hidden="true"><rect width="160" height="100" fill="#9fd8ff"/><circle cx="132" cy="20" r="11" fill="#ffd400"/>
+ <rect x="0" y="82" width="160" height="18" fill="#b97a3e"/><rect x="0" y="82" width="160" height="4" fill="#d99a5b"/>
+ ${blk(22,82,3,8,14)}${blk(22,58,4,8,14)}${blk(42,82,9,8,14)}${blk(62,82,5,8,14)}${blk(62,42,2,8,14)}<rect x="82" y="10" width="14" height="72" rx="3" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="5 4"/>${blk(104,82,7,8,14)}${blk(124,82,6,8,14)}${blk(124,34,1,8,14)}
+ <path d="M78 8 l10 -6 l10 6" stroke="#ff4f7b" stroke-width="3" fill="none"/></svg>`}
+function artMonster(){return `<svg viewBox="0 0 160 100" aria-hidden="true"><rect width="160" height="100" fill="#ffd9e6"/><rect x="0" y="78" width="160" height="22" fill="#c98a4b"/><rect x="0" y="78" width="160" height="4" fill="#d99a5b"/>
+ <path d="M30 80 q-4 -52 40 -56 q44 4 40 56z" fill="#8d6bd1"/><circle cx="56" cy="42" r="11" fill="#fff"/><circle cx="84" cy="42" r="11" fill="#fff"/><circle cx="58" cy="44" r="5" fill="#23204a"/><circle cx="82" cy="44" r="5" fill="#23204a"/>
+ <path d="M48 60 q22 22 44 0z" fill="#23204a"/><path d="M54 61 l4 6 l4 -6 M78 61 l4 6 l4 -6" fill="#fff"/><path d="M44 28 l-8 -14 l14 8z M96 28 l8 -14 l-14 8z" fill="#8d6bd1"/>
+ ${blk(120,78,4,7,13)}${blk(136,78,2,7,13)}<path d="M118 40 q-10 -6 -16 4" stroke="#23204a" stroke-width="2" fill="none" stroke-dasharray="3 3"/></svg>`}
+function artBridge(){return `<svg viewBox="0 0 160 100" aria-hidden="true"><rect width="160" height="100" fill="#4fb3d9"/><path d="M0 70 q20 -4 40 0 t40 0 t40 0 t40 0 v30 h-160z" fill="#2d8fb8"/>
+ <path d="M0 52 h52 v48 h-52z" fill="#e8d29a"/><path d="M0 52 h52 v6 h-52z" fill="#5fbf4a"/><path d="M108 52 h52 v48 h-52z" fill="#e8d29a"/><path d="M108 52 h52 v6 h-52z" fill="#5fbf4a"/>
+ <rect x="52" y="48" width="56" height="9" rx="3" fill="${COL[7]}" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/><g stroke="rgba(0,0,0,.18)" stroke-width="1.5">${[1,2,3,4,5,6].map(i=>`<line x1="${52+i*8}" x2="${52+i*8}" y1="50" y2="55"/>`).join('')}</g>
+ <circle cx="30" cy="34" r="7" fill="#ffd9a8"/><rect x="24" y="40" width="12" height="12" rx="3" fill="#ff4f7b"/><path d="M22 30 h16 l-3 -7 h-10z" fill="#8b5a33"/>
+ <path d="M140 52 v-22" stroke="#8b5a33" stroke-width="2.5"/><path d="M140 30 l14 5 l-14 5z" fill="#ffd400"/></svg>`}
+
+renderWho();
+if(!live().length){/* first visit: go straight to making a buddy */}
+}
+</script>
+</body>
+</html>
