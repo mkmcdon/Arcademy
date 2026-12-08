@@ -197,13 +197,14 @@ h1{font-size:24px;line-height:1.05;margin:0;flex:1;letter-spacing:-.01em}
  <div class="panel">
   <h2 id="gh">For grown-ups</h2>
   <p>Your reader taps a word and the frog acts it out, then hears the word read back. On thought-bubble pages the frog wants something: the reader finds the word that matches the picture.</p>
-  <p>Every word read is planted in the garden. Reading it again on a later day waters it, and after four days of reading it blooms. The speaker button on a card sounds the word out letter by letter.</p>
+  <p>Every word read is planted in the garden. Reading it again on a later day waters it, and after four days of reading it blooms. The speaker button on a card sounds the word out letter by letter, using the speech sounds you recorded in Memory Garden, then says the whole word.</p>
   <label><input type="checkbox" id="fast"> Fast growing for testing (every read waters)</label>
   <div class="btns"><button class="btn go" id="close">Back to the game</button><button class="btn warn" id="reset">Start a new garden</button></div>
   <p class="small" id="saveNote" style="margin-top:12px">Garden saved on this device.</p>
  </div>
 </div>
 
+<script src="sounds.js"></script>
 <script>
 {
 const WORDS={hop:'v',nap:'v',sit:'v',run:'v',dig:'v',hum:'v',nod:'v',big:'a',red:'a',wet:'a',hot:'a',sun:'n',bug:'n',hat:'n',mud:'n',cat:'n',dog:'n',hen:'n',pig:'n',fox:'n',jet:'n',box:'n'};
@@ -242,6 +243,25 @@ let VOICE=null;
 function pickVoice(){try{const vs=speechSynthesis.getVoices();if(!vs.length)return;const us=v=>/^en[-_]US/i.test(v.lang);VOICE=[/natural/i,/google us/i,/samantha/i,/aria/i,/jenny/i].map(re=>vs.find(v=>us(v)&&re.test(v.name))).find(Boolean)||vs.find(us)||vs.find(v=>/^en/i.test(v.lang)&&!/^en[-_]GB/i.test(v.lang))||null}catch(e){}}
 if('speechSynthesis' in window){pickVoice();try{speechSynthesis.addEventListener('voiceschanged',pickVoice)}catch(e){}}
 function webSay(t,rate){try{const s=window.speechSynthesis;if(!s)return;s.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=rate||.8;u.lang='en-US';if(!VOICE)pickVoice();if(VOICE)u.voice=VOICE;u.pitch=1.05;s.speak(u)}catch(e){}}
+// ---- recorded speech sounds (from Memory Garden, in sounds.js) ----
+const REC=window.FP_SOUNDS||{},MAP={c:['k'],x:['k','s']};
+const phon=w=>[...w].map(c=>MAP[c]||[c]);
+const hasRec=w=>phon(w).every(a=>a.every(k=>REC[k]));
+let AC=null;const BUF={};
+function ac(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}return AC}
+async function buf(k){if(BUF[k])return BUF[k];const b=atob(REC[k].split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);BUF[k]=await new Promise((r,j)=>ac().decodeAudioData(u.buffer,r,j));return BUF[k]}
+let soSeq=0;
+function lightOnly(sp,i){sp.forEach((x,j)=>x.classList.toggle('lit',i<0||j===i))}
+async function soundOut(w,sp){
+ const my=++soSeq,P=phon(w);
+ if(!hasRec(w)||!ac()){say([...w].map(c=>SND[c]||c).join('... ')+'...... '+w,.75);sp.forEach((s,i)=>setTimeout(()=>lightOnly(sp,i),300+i*800));setTimeout(()=>lightOnly(sp,-1),300+w.length*800);setTimeout(()=>sp.forEach(x=>x.classList.remove('lit')),1700+w.length*800);return}
+ try{if(window.speechSynthesis)speechSynthesis.cancel();if(tts)tts.stop()}catch(e){}
+ try{const bufs=await Promise.all(P.map(a=>Promise.all(a.map(buf))));
+  for(let i=0;i<bufs.length;i++){if(my!==soSeq)return;lightOnly(sp,i);
+   for(const b of bufs[i]){await new Promise(r=>{const n=AC.createBufferSource();n.buffer=b;n.connect(AC.destination);n.onended=r;n.start();setTimeout(r,b.duration*1000+400)})}
+   await new Promise(r=>setTimeout(r,280))}
+  if(my!==soSeq)return;lightOnly(sp,-1);await new Promise(r=>setTimeout(r,250));say(w);setTimeout(()=>{if(my===soSeq)sp.forEach(x=>x.classList.remove('lit'))},1400)
+ }catch(e){sp.forEach(x=>x.classList.remove('lit'))}}
 function say(t,rate){if(tts){tts.speak(t,{rate:rate||.85,language:'en'}).catch(e=>{if(!e||e.code!=='viewer_stopped')webSay(t,rate)})}else webSay(t,rate)}
 
 // ---- garden ----
@@ -319,7 +339,7 @@ function render(){
  cardsEl.innerHTML=P.words.map(w=>`<div class="card"><button class="word" data-w="${w}" aria-label="${w}">${[...w].map(c=>`<span>${c}</span>`).join('')}</button><button class="ear" data-w="${w}" aria-label="Sound out ${w}"><svg viewBox="0 0 24 24" fill="#173a2a"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8q3 4 0 8M18.5 5.5q5 6.5 0 13" stroke="#173a2a" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button></div>`).join('')}
 cardsEl.addEventListener('click',e=>{
  const ear=e.target.closest('.ear');
- if(ear){const w=ear.dataset.w,sp=ear.parentNode.querySelectorAll('.word span');say([...w].map(c=>SND[c]||c).join('... ')+'...... '+w,.75);sp.forEach((s,i)=>setTimeout(()=>{sp.forEach(x=>x.classList.remove('lit'));s.classList.add('lit')},300+i*800));setTimeout(()=>{sp.forEach(x=>x.classList.add('lit'))},300+w.length*800);setTimeout(()=>sp.forEach(x=>x.classList.remove('lit')),1700+w.length*800);return}
+ if(ear){soundOut(ear.dataset.w,ear.parentNode.querySelectorAll('.word span'));return}
  const b=e.target.closest('.word');if(!b)return;const w=b.dataset.w;
  say(w);fx(w);
  if(P.wish&&!P.done){
