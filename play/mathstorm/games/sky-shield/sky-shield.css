@@ -185,7 +185,6 @@
 .ss .ssTownCard.locked{opacity:.4;pointer-events:none}
 .ss .ssTownCard.train,.ss .ssTownCard.lesson,.ss .ssTownCard.drill{border-color:#6FF0C0}
 .ss .ssTownCard.locked{border-color:transparent}
-.ss .ssTownCard.locked.demoLock{pointer-events:auto;cursor:pointer}
 .ss .ssTabs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0 6px}
 .ss .ssTab{background:#2C3A78;color:#fff;border-radius:999px;padding:8px 18px;font-weight:600;font-size:16px}
 .ss .ssTab.on{background:#6FDBFA;color:#0F1738}

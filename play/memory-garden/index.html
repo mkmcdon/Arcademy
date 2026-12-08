@@ -602,7 +602,6 @@ th{color:var(--soft);font-weight:700}
   </div>
 </div>
 
-<script>window.ARCADEMY_DEMO=true;</script>
 <script>
 /* =====================================================================
    GAME REGISTRY
@@ -2394,12 +2393,8 @@ function lanternInfo(g){
   const glow = forced || !!P.glowed[g];
   return {total, lit: glow ? total : lit, hits, glow, almost: !glow && lit >= total, target};
 }
-/* Arcademy free demo (window.ARCADEMY_DEMO, set by the web build): only the easy games and the garden
-   world are open. The ocean and space stay locked, and tapping them explains the full game. */
-const DEMO = !!window.ARCADEMY_DEMO;
-const FULL_GAME_URL = 'https://arcademy.turnkeyunlimited.com/#games';
-const groupOpen = gr => gr.id === 'easy' || (!DEMO && !!(P.opened && P.opened[gr.id]));
-const gameOpen = g => groupOpen(groupOf(g)) || (!DEMO && !!(P.games[g] && P.games[g].sessions > 0));
+const groupOpen = gr => gr.id === 'easy' || !!(P.opened && P.opened[gr.id]);
+const gameOpen = g => groupOpen(groupOf(g)) || !!(P.games[g] && P.games[g].sessions > 0);
 const worldOpen = world => groupOpen(groupForWorld(world));
 /* What still has to happen before group gr opens. */
 function needsFor(gr){
@@ -2408,7 +2403,6 @@ function needsFor(gr){
   return {prev, areas, dim: prev.games.filter(g => !lanternInfo(g).glow), prevOpen: groupOpen(prev)};
 }
 function checkUnlocks(){
-  if(DEMO) return false;
   if(!P.opened || typeof P.opened !== 'object') P.opened = {};
   let any = false;
   for(const gr of GROUPS.slice(1)){
@@ -2420,8 +2414,7 @@ function checkUnlocks(){
   if(any) save();
   return any;
 }
-const DEMO_SAY = 'The ocean and space games are in the full Memory Garden. Ask a grown-up!';
-function lockedMessage(g){ return DEMO ? DEMO_SAY : pathPlan(groupOf(g)).text; }
+function lockedMessage(g){ return pathPlan(groupOf(g)).text; }
 
 /* ---------- "What opens next": a picture checklist Pip reads aloud ----------
    Shown when the child taps a locked game, a locked world, or a locked row on the home screen.
@@ -2462,12 +2455,6 @@ function pathPlan(want){
 }
 let pathText = '';
 function showPath(want){
-  if(DEMO){
-    $('pathHead').innerHTML = pipSvg(journeyProgress() + 0.1) + '<span>➡️</span><span>🌊</span><span>🚀</span><span>🔒</span>';
-    $('pathRows').innerHTML = `<div class="pathRow"><span class="pE">🌼</span><span class="pM">This free demo has the garden and its three easy games.</span></div>`
-      + `<a class="pathRow" href="${FULL_GAME_URL}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="pE">🌊🚀</span><span class="pM"><b>Grown-ups:</b> the full game adds the ocean and space worlds and seven more games, with speech sounds ready to play.</span><span class="pT">➡️</span></a>`;
-    pathText = DEMO_SAY; $('path').classList.add('on'); say(pathText); return;
-  }
   const plan = pathPlan(want), t = plan.target;
   $('pathHead').innerHTML = pipSvg(journeyProgress() + 0.1) + `<span>➡️</span><span>${WORLDS[t.world].icon}</span><span>${CUR[t.cur].e}</span>`;
   const box = $('pathRows'); box.innerHTML = '';
