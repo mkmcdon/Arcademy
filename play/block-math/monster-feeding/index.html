@@ -282,7 +282,7 @@ function renderHome(){
 $('path').addEventListener('click',e=>{const c=e.target.closest('[data-id]');if(!c)return;sfx.tap();start(c.dataset.id)});
 /* ---------- game ---------- */
 let hopT,L,queue,qi,cur,busy,misses,monKey,placed,shownAt,tried;
-function start(id){L=MG.level(id);queue=MG.pickRound(id,roundSize(L));qi=0;misses=0;
+function start(id){L=MG.level(id);queue=MG.pickRound(id,roundSize(L));qi=0;misses=0;MG.beginLevel(id);
  $('play').classList.toggle('party',isParty(L));show('play');size();renderPantry();next()}
 function renderPantry(){const p=$('pantry');p.innerHTML='';for(let n=0;n<=10;n++){const b=document.createElement('button');b.className='pb';b.setAttribute('aria-label',n?`Block ${n}`:'Nothing, zero');b.dataset.n=n;
  if(n){b.appendChild(blk(n,'v'))}else{const z=document.createElement('div');z.className='zero';b.appendChild(z)}
@@ -348,17 +348,22 @@ async function eat(){
  qi++;$('barFill').style.width=(qi/queue.length*100)+'%';await wait(750);m.classList.remove('happy');m.classList.add('idle');
  if(cur&&$('play').classList.contains('on'))next()}
 function confetti(){const cs=['#ff4f7b','#ffd83a','#3fae49','#1f6fd6','#b99ce0','#f7941d'];for(let i=0;i<60;i++){const c=document.createElement('div');c.className='confetti';c.style.left=Math.random()*100+'vw';c.style.background=cs[i%6];c.style.animationDuration=(1.8+Math.random()*1.8)+'s';c.style.animationDelay=Math.random()*.6+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),4500)}}
-function finish(){const st=misses===0?3:misses<=2?2:1;cur=null;
+function finish(){cur=null;
  const had=myStars(L.id),nextL=LEVELS[L.index+1],wasOpen=nextL&&MG.isUnlocked(nextL.id);
- try{MG.completeLevel(L.id,st);MG.saveState(gstate)}catch(e){}
- let newMon=null;if(isParty(L)&&!had)newMon=PARTY_MON[L.fam];else if(!wasOpen&&nextL&&nextL.kind==='add')newMon=FAM_MON[nextL.fam];
+ let res={passed:true,stars:misses===0?3:misses<=2?2:1,right:0,total:0,need:0};
+ try{res=MG.completeLevel(L.id);MG.saveState(gstate)}catch(e){}
+ const st=res.stars,ok=res.passed;
+ let newMon=null;if(ok){if(isParty(L)&&!had)newMon=PARTY_MON[L.fam];else if(!wasOpen&&nextL&&nextL.kind==='add')newMon=FAM_MON[nextL.fam];}
  $('doneMon').innerHTML=monSVG(newMon||levelMon(L));
  const dm=$('doneMon').querySelector('svg');dm.classList.add('happy');clearInterval(hopT);hopT=setInterval(()=>{dm.classList.remove('happy');void dm.getBoundingClientRect();dm.classList.add('happy')},1600);
- $('doneTitle').textContent=isParty(L)?'Party time!':'Yum! All full!';
- $('doneStars').textContent=stars(st);
- $('doneNew').textContent=newMon?`New friend: ${MON[newMon].name}!`:'';
- $('dNext').style.display=nextL?'':'none';
- $('barFill').style.width='100%';show('done');sfx.win();confetti();say(newMon?`You made a new friend, ${MON[newMon].name}!`:'Great job!')}
+ $('doneTitle').textContent=!ok?'Still hungry!':isParty(L)?'Party time!':'Yum! All full!';
+ $('doneStars').textContent=ok?stars(st):'☆☆☆';
+ $('doneNew').textContent=!ok?`${res.right} of ${res.total} right the first time. Get ${res.need} to open the next level!`:newMon?`New friend: ${MON[newMon].name}!`:'';
+ $('dNext').style.display=ok&&nextL&&MG.isUnlocked(nextL.id)?'':'none';
+ $('dAgain').classList.toggle('go',!ok);
+ $('barFill').style.width='100%';show('done');
+ if(ok){sfx.win();confetti();say(newMon?`You made a new friend, ${MON[newMon].name}!`:'Great job!')}
+ else say(`Good try! You got ${WORDS[res.right]} right the first time. Get ${WORDS[res.need]} right to fill me up. Let's try again!`)}
 $('dHome').onclick=()=>{clearInterval(hopT);renderHome();show('home')};
 $('dAgain').onclick=()=>{clearInterval(hopT);start(L.id)};
 $('dNext').onclick=()=>{clearInterval(hopT);start(LEVELS[L.index+1].id)};

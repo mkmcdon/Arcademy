@@ -3,7 +3,9 @@
    Owned by the hub thread. Do not fork; ask the hub thread for changes. */
 (function () {
   'use strict';
-  var VERSION = 2;
+  var VERSION = 3;
+  // A level counts as passed only when this share of its facts were right on the FIRST try (v3, 2026-12-10).
+  var PASS = 0.8;
 
   // ---- Curriculum: Math-U-See Alpha order. One path of fact families; each family has an
   // addition level and a subtraction level (kept separate), then a mixed review of everything so far.
@@ -101,21 +103,44 @@
     return out;
   }
 
+  // ---- Level attempts. beginLevel(id) starts a fresh attempt; every answer() records the first try at each
+  // distinct fact in it (a fact that comes back later in the round, or twice, only counts its first try).
+  var attempt = null;
+  function beginLevel(levelId) { attempt = { id: levelId, first: {} }; return attempt; }
+  function score() {
+    var keys = attempt ? Object.keys(attempt.first) : [], right = 0;
+    keys.forEach(function (k) { if (attempt.first[k]) right++; });
+    var total = keys.length, need = Math.ceil(total * PASS - 1e-9), misses = total - right;
+    return { right: right, total: total, need: need, misses: misses };
+  }
   function answer(key, correct, ms) {
+    if (attempt && !(key in attempt.first)) attempt.first[key] = !!correct;
     var m = ctx._raw.mastery[key] || { r: 0, w: 0, s: 0 };
     m = { r: m.r + (correct ? 1 : 0), w: m.w + (correct ? 0 : 1), s: correct ? m.s + 1 : 0, t: Date.now() };
     ctx._raw.mastery[key] = m;
     post({ type: 'mathgame:answer', key: key, correct: !!correct, ms: ms || 0 });
     lsSave();
   }
-  function completeLevel(levelId, stars) {
-    stars = Math.max(1, Math.min(3, stars | 0));
+  // completeLevel(id) -> {passed, stars, right, total, need, misses, firstPass, nextId}. Call when a round ends.
+  // Passed = at least PASS of the distinct facts right on the first try; stars then come from first-try misses
+  // (0 -> 3, 1 -> 2, more -> 1). Not passed -> nothing is saved and the next level stays locked; the game should
+  // offer a replay. The stars argument from v2 games is ignored.
+  function completeLevel(levelId) {
+    var sc = (attempt && attempt.id === levelId) ? score() : { right: 0, total: 0, need: 1, misses: 0 };
+    attempt = null;
+    var passed = sc.total > 0 && sc.right >= sc.need;
+    var stars = passed ? (sc.misses === 0 ? 3 : sc.misses === 1 ? 2 : 1) : 0;
+    var L = BY_ID[levelId], nextL = L && LEVELS[L.index + 1];
+    var res = { passed: passed, stars: stars, right: sc.right, total: sc.total, need: sc.need, misses: sc.misses,
+      firstPass: passed && !isDone(levelId), nextId: nextL ? nextL.id : null };
+    if (!passed) { post({ type: 'mathgame:tried', level: levelId, right: sc.right, total: sc.total }); return res; }
     var cur = ctx._raw.levels[levelId] || { stars: 0 };
     ctx._raw.levels[levelId] = { stars: Math.max(cur.stars, stars), by: gameId, t: Date.now() };
     var g = ctx._raw.games[gameId] || (ctx._raw.games[gameId] = {});
     g.stars = g.stars || {}; g.stars[levelId] = Math.max(g.stars[levelId] || 0, stars);
     post({ type: 'mathgame:level', level: levelId, stars: stars });
     lsSave();
+    return res;
   }
   function saveState(obj) {
     var g = ctx._raw.games[gameId] || (ctx._raw.games[gameId] = {});
@@ -173,7 +198,8 @@
   window.MathGame = {
     VERSION: VERSION, LEVELS: LEVELS, level: function (id) { return BY_ID[id] || null; },
     facts: facts, pickRound: pickRound, ready: ready,
-    answer: answer, completeLevel: completeLevel, saveState: saveState, home: home,
+    answer: answer, completeLevel: completeLevel, beginLevel: beginLevel, PASS: PASS,
+    attempt: function () { return attempt ? score() : null; }, saveState: saveState, home: home,
     isUnlocked: isUnlocked, isDone: isDone, nextLevel: nextLevel, mastered: mastered,
     FAMILIES: FAMILIES, shared: function () { return !!(ctx && ctx._raw.shared); },
     levelStars: function (id) { return ctx ? starsFor(id) : 0; },

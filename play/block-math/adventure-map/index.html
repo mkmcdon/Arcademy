@@ -141,7 +141,7 @@ h1{margin:0;font-size:clamp(28px,7.5vw,44px);line-height:1.05;font-weight:800;te
 .stars{display:flex;gap:6px}.stars span{width:64px;animation:pop .4s var(--d) both}
 .sticker{width:130px;animation:spin .8s .8s both}
 @keyframes spin{from{transform:rotate(-200deg) scale(0)}}
-.wn{margin:0;font-size:26px;font-weight:800}
+.wn{margin:0;font-size:26px;font-weight:800}.tryt{margin:4px 0 0;font-size:18px;max-width:320px;text-align:center}
 .btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}.btns .go.alt{background:#fff;color:var(--ink);box-shadow:0 5px 0 #0002;min-width:72px}.btns .go{min-width:96px}
 @media(max-width:400px){#dots i{width:10px;height:10px}#dots{gap:3px}.pick .num{font-size:22px}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
@@ -156,7 +156,7 @@ h1{margin:0;font-size:clamp(28px,7.5vw,44px);line-height:1.05;font-weight:800;te
   <div id="book"><h2>Treasure stickers <span class="cn" id="mcoins"></span></h2><div id="stk"></div></div>
   <details id="grown"><summary>For grown-ups</summary><div class="in">
     <p>The islands follow the Math-U-See Alpha order: 0, 1, 2, 9 and 8 facts, then doubles, making 10, making 9 and the extra facts, then 7, 6, 5, 3 and 4. Each fact family has an addition island (+) and a subtraction island (−). From the 1 facts on, each family ends with a troll who runs a mixed review of everything so far, and the last troll guards the treasure. Islands unlock in order, and each family earns a sticker.</p>
-    <p>Each gap is a math fact: tap the block that fills it to build a bridge. The dashed "?" outline shows the answer's length on the + and − islands, and the trolls hide it. Answers over 10 use a 10 block plus a unit block, like Math-U-See teen numbers. An answer of 0 means there's no gap, so the empty circle is the right pick. A wrong block brings up a short block demo, then the right block glows. Stars are for accuracy (3 stars = no misses), and coins are extra for quick first-try answers.</p>
+    <p>Each gap is a math fact: tap the block that fills it to build a bridge. The dashed "?" outline shows the answer's length on the + and − islands, and the trolls hide it. Answers over 10 use a 10 block plus a unit block, like Math-U-See teen numbers. An answer of 0 means there's no gap, so the empty circle is the right pick. A wrong block brings up a short block demo, then the right block glows. To open the next island, get at least 8 of every 10 facts right on the first try. Stars are for accuracy (3 stars = no misses, 2 = one miss), and coins are extra for quick first-try answers.</p>
     <p>Block colors follow the Math-U-See integer blocks:</p>
     <div class="legend" id="legend"></div>
   </div></details>
@@ -297,7 +297,7 @@ const scene=$('#scene'),hero=$('#hero'),tray=$('#tray');
 hero.innerHTML=HERO;
 $('#home').innerHTML=IC.house();$('#say').innerHTML=IC.spk;
 function show(id){$('#boot').style.display='none';document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id==id));window.scrollTo(0,0)}
-function start(i){L=LV[i];k=0;miss=0;hp=L.count;round=MG.pickRound(L.id,L.count);show('play');$('#play').classList.toggle('boss',L.boss);$('#troll').innerHTML=TROLL(L.king)+'<div id="hp"></div>';hearts();coins();next()}
+function start(i){L=LV[i];k=0;miss=0;hp=L.count;round=MG.pickRound(L.id,L.count);MG.beginLevel(L.id);show('play');$('#play').classList.toggle('boss',L.boss);$('#troll').innerHTML=TROLL(L.king)+'<div id="hp"></div>';hearts();coins();next()}
 function coins(){$('#coins').innerHTML=IC.coin+(S.coins||0)}
 function hearts(){$('#hp').innerHTML=Array.from({length:L.count},(_,i)=>i<hp?IC.heart:IC.heart0).join('')}
 function dots(){$('#dots').innerHTML=Array.from({length:L.count},(_,i)=>`<i class="${i<k?'on':i==k?'now':''}"></i>`).join('')}
@@ -361,12 +361,13 @@ function demo(){
  say(`Let's build it. ${words(q)} is ${q.ans}.${tip}`);
 }
 function finish(){
- const st=miss===0?3:miss<=2?2:1,had=stars(L.id)>0;
- MG.completeLevel(L.id,st);save();sfx.win();
- const i=LV.indexOf(L),more=i<LV.length-1;
- say(L.king?'You found the treasure! You know all your facts!':L.stk!=null&&!had?'A new sticker!':st==3?'Amazing! Three stars!':'Great job!');
- const art=L.stk!=null?`<div class="sticker">${STK[L.stk]}</div>`:'';
- $('#modal').innerHTML=`<div class="sheet"><div class="stars">${[1,2,3].map(j=>`<span style="--d:${j*.2}s">${IC.star(j<=st)}</span>`).join('')}</div>${art}<p class="wn">${L.boss?L.name:L.badge}</p><span class="cn">${IC.coin}${S.coins||0}</span><div class="btns"><button class="go alt" data-a="again" aria-label="Play again">${IC.again}</button><button class="go alt" data-a="map" aria-label="Back to map">${IC.house()}</button>${more?`<button class="go" data-a="next" aria-label="Next island">${IC.fwd}</button>`:''}</div></div>`;
+ const had=stars(L.id)>0,res=MG.completeLevel(L.id),st=res.stars,ok=res.passed;save();
+ const i=LV.indexOf(L),more=ok&&i<LV.length-1&&MG.isUnlocked(LV[i+1].id);
+ if(ok){sfx.win();say(L.king?'You found the treasure! You know all your facts!':L.stk!=null&&!had?'A new sticker!':st==3?'Amazing! Three stars!':'Great job!')}
+ else say(`Good try! You got ${res.right} right the first time. Get ${res.need} right to open the next island. Let's try again!`);
+ const art=ok&&L.stk!=null?`<div class="sticker">${STK[L.stk]}</div>`:'';
+ const msg=ok?`<p class="wn">${L.boss?L.name:L.badge}</p>`:`<p class="wn">Almost!</p><p class="tryt">${res.right} of ${res.total} right the first time. Get ${res.need} to open the next island.</p>`;
+ $('#modal').innerHTML=`<div class="sheet"><div class="stars">${[1,2,3].map(j=>`<span style="--d:${j*.2}s">${IC.star(j<=st)}</span>`).join('')}</div>${art}${msg}<span class="cn">${IC.coin}${S.coins||0}</span><div class="btns"><button class="go${ok?' alt':''}" data-a="again" aria-label="Play again">${IC.again}</button><button class="go alt" data-a="map" aria-label="Back to map">${IC.house()}</button>${more?`<button class="go" data-a="next" aria-label="Next island">${IC.fwd}</button>`:''}</div></div>`;
  $('#modal').classList.add('on');
 }
 $('#modal').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,m=$('#modal');m.classList.remove('on');

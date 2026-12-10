@@ -127,7 +127,7 @@ h2{font-size:clamp(26px,5vw,38px);line-height:1.05;margin:4px 0 10px;text-align:
   <div class="panel">
     <div class="top"><h2 style="margin:0">For grown-ups</h2><span class="sp"></span><button class="small" data-go="who">Done</button></div>
     <div id="plist"></div>
-    <p class="note">Progress is saved on this device, and also to your Claude account when you are signed in, so it follows the account to other devices. Levels follow the Math-U-See Alpha order: 0s, 1s, 2s, 9s, 8s, doubles, making 10, making 9, extra facts, then 7s, 6s, 5s, 3s and 4s. Each has a plus level and a minus level, then a mixed review. Each game keeps its own place in that path, so a child practices every level in all three games. A fact counts as known after three right answers in a row.</p>
+    <p class="note">Progress is saved on this device, and also to your Claude account when you are signed in, so it follows the account to other devices. Levels follow the Math-U-See Alpha order: 0s, 1s, 2s, 9s, 8s, doubles, making 10, making 9, extra facts, then 7s, 6s, 5s, 3s and 4s. Each has a plus level and a minus level, then a mixed review. Each game keeps its own place in that path, so a child practices every level in all three games. A level opens the next one only when at least 8 of every 10 facts are right on the first try, so guessing can't skip ahead. A fact counts as known after three right answers in a row. Restart levels sends a child back to the first level in every game (known facts, city, coins and friends are kept).</p>
   </div>
 </section>
 
@@ -276,7 +276,7 @@ const hs=e=>{e.preventDefault();gear.classList.add('hold');ht=setTimeout(()=>{ge
 const he=()=>{gear.classList.remove('hold');clearTimeout(ht)};
 gear.addEventListener('pointerdown',hs);['pointerup','pointerleave','pointercancel'].forEach(t=>gear.addEventListener(t,he));
 gear.addEventListener('keydown',e=>{if(e.key==='Enter'){renderGrown();show('grown')}});
-let confirmDel=null;
+let confirmDel=null,confirmReset=null;
 function renderGrown(){
   const ks=live();
   $('#plist').innerHTML=ks.length?ks.map(p=>{
@@ -284,10 +284,13 @@ function renderGrown(){
     const lv=SHARED?`${doneCount(p)} of ${LEVELS.length} levels done · next: ${nx?esc(nx.name):'all done'}`:GAMES.map(g=>{const x=nextOf(p,g.id);return `${esc(g.name.replace('Block ',''))}: ${doneCount(p,g.id)} of ${LEVELS.length}, next ${x?esc(x.name):'all done'}`}).join('<br>');
     const tries=Object.values(p.mastery).reduce((a,m)=>a+m.r+m.w,0),right=Object.values(p.mastery).reduce((a,m)=>a+m.r,0);
     return `<div class="prow" data-id="${esc(p.id)}">${buddy(p.buddy)}<div><div class="nm">${esc(p.name)}</div><div class="meta">${lv}<br>${known} of ${ALLFACTS} facts known · ${tries?Math.round(100*right/tries)+'% right on first try':'no answers yet'}</div></div>
-    <div class="acts">${confirmDel===p.id?'<button class="del" data-a="yes">Yes, delete</button><button data-a="no">Keep</button>':'<button data-a="ren">Rename</button><button class="del" data-a="del">Delete</button>'}</div></div>`}).join(''):'<p>No players yet.</p>';
+    <div class="acts">${confirmDel===p.id?'<button class="del" data-a="yes">Yes, delete</button><button data-a="no">Keep</button>':confirmReset===p.id?'<button class="del" data-a="ryes">Yes, restart levels</button><button data-a="rno">Cancel</button>':'<button data-a="ren">Rename</button><button data-a="reset">Restart levels</button><button class="del" data-a="del">Delete</button>'}</div></div>`}).join(''):'<p>No players yet.</p>';
   $$('.prow').forEach(r=>{const id=r.dataset.id;r.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{
     const a=b.dataset.a,p=P[id];
-    if(a==='del'){confirmDel=id;renderGrown()}
+    if(a==='del'){confirmDel=id;confirmReset=null;renderGrown()}
+    else if(a==='reset'){confirmReset=id;confirmDel=null;renderGrown()}
+    else if(a==='rno'){confirmReset=null;renderGrown()}
+    else if(a==='ryes'){confirmReset=null;p.levels={};Object.values(p.games||{}).forEach(g=>{if(g)g.stars={}});touch(p);renderGrown()}
     else if(a==='no'){confirmDel=null;renderGrown()}
     else if(a==='yes'){confirmDel=null;P[id]={id,deleted:true,created:p.created};touch(P[id]);renderGrown()}
     else if(a==='ren'){const box=r.querySelector('.nm');box.innerHTML=`<form><input maxlength="14" aria-label="New name"></form>`;const f=box.querySelector('form'),i=f.querySelector('input');i.value=p.name;i.focus();
