@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First Readers</title>
+<meta name="claude:search" content="A game picker for early readers. Three big picture buttons open three reading games for three-letter words: a frog in a pond, a frog walking home, and a hungry monster that eats word cookies. A speaker button reads each choice aloud, so a child who can't read yet can choose on their own.">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* VOICE a bright picture-book menu for a young child; pictures do the talking, the speaker reads the rest
+   IDEA the front of a toy box: three big picture tiles a child can press, each one a game
+   PICTURE each game's hero drawn large on its tile: frog on a lily pad, frog on the trail home, the hungry monster
+   COLOUR sky blue to meadow green ground (shared by the games), cream tiles with dark ink borders, sunflower accent
+   TYPE Andika throughout (made for beginning readers: single-storey a and g), as in the games
+   LAYOUT title row with a big speaker, then three tiles: side by side when wide, stacked on a phone */
+:root{color-scheme:light;--ink:#173a2a;--sky:#9fdcff;--sky2:#d9f3ff;--grass:#6cc551;--grass2:#4aa63a;--sun:#ffd23f;--card:#fffdf6;--frog:#57c35a;--frogd:#3a9a3e;--m:#2ec4b6;--md:#1f9488;--ck:#e0a458;--ck2:#c98436}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:linear-gradient(var(--sky2),var(--sky) 40%,var(--grass) 78%,var(--grass2));min-height:100vh;color:var(--ink);font:17px/1.45 Andika,"Comic Sans MS",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+a:focus-visible,button:focus-visible{outline:5px solid #ff7a00;outline-offset:4px}
+main{max-width:1120px;margin:0 auto;padding:clamp(16px,3vw,36px) max(4vw,14px) 40px}
+header{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:clamp(16px,3vw,32px)}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0;text-wrap:balance}
+.spk{flex:none;width:64px;height:64px;border-radius:50%;border:4px solid var(--ink);background:var(--sun);display:grid;place-items:center;padding:0;box-shadow:0 5px 0 rgba(23,58,42,.25)}
+.spk svg{width:34px;height:34px}
+.spk.on{animation:pulse .7s infinite alternate}
+.games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2.4vw,28px);list-style:none;margin:0;padding:0}
+.g{position:relative}
+.tile{display:flex;flex-direction:column;height:100%;background:var(--card);border:5px solid var(--ink);border-radius:28px;overflow:hidden;color:inherit;text-decoration:none;box-shadow:0 9px 0 rgba(23,58,42,.28);transition:transform .15s,box-shadow .15s}
+.tile:hover{transform:translateY(-4px);box-shadow:0 13px 0 rgba(23,58,42,.28)}
+.tile:active{transform:translateY(5px);box-shadow:0 3px 0 rgba(23,58,42,.28)}
+.pic{display:block;width:100%;aspect-ratio:4/3;border-bottom:5px solid var(--ink)}
+.tile:hover .hero{animation:hop .55s}
+.hero{transform-box:fill-box;transform-origin:50% 100%}
+.nm{font-size:clamp(22px,2.6vw,30px);font-weight:700;line-height:1.1;padding:14px 76px 16px 18px;min-height:76px;display:flex;align-items:center}
+.g .spk{position:absolute;right:12px;bottom:10px;width:56px;height:56px}
+.g .spk svg{width:28px;height:28px}
+.last .tile{border-color:#ff7a00}
+.star{position:absolute;top:-14px;left:-10px;width:52px;height:52px;display:none;filter:drop-shadow(0 3px 0 rgba(23,58,42,.3))}
+.last .star{display:block}
+.grown{margin:28px auto 0;max-width:620px;text-align:center;font-size:15px;color:#24543c;background:rgba(255,253,246,.7);border-radius:16px;padding:10px 16px}
+@keyframes hop{40%{transform:translateY(-10%) scale(1.04,.96)}70%{transform:translateY(0) scale(.98,1.03)}}
+@keyframes pulse{to{transform:scale(1.08)}}
+@media(max-width:760px){.games{grid-template-columns:minmax(0,1fr);max-width:460px;margin:0 auto}.pic{aspect-ratio:16/9}}
+@media(prefers-reduced-motion:reduce){.tile,.tile:hover .hero,.spk.on{animation:none;transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Pick a game</h1>
+  <button class="spk" id="hello" aria-label="Hear what to do"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="#173a2a"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" stroke="#173a2a" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></button>
+</header>
+
+<ul class="games">
+  <li class="g" data-g="pond">
+    <a class="tile" href="frog-pond/index.html">
+      <svg class="pic" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs><linearGradient id="pw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd3f7"/><stop offset="1" stop-color="#3fa7d6"/></linearGradient></defs>
+        <rect width="400" height="300" fill="#d9f3ff"/>
+        <circle cx="340" cy="56" r="30" fill="#ffd23f"/>
+        <path d="M0 120 Q100 100 200 116 T400 112 V300 H0z" fill="#6cc551"/>
+        <ellipse cx="200" cy="214" rx="190" ry="78" fill="url(#pw)"/>
+        <ellipse cx="200" cy="222" rx="150" ry="52" fill="none" stroke="#bfe9fb" stroke-width="4" stroke-dasharray="20 26" opacity=".7"/>
+        <g fill="#5fb74c" stroke="#2f7a2f" stroke-width="4"><path d="M84 232a46 20 0 1 0 1 0z"/><path d="M200 236a82 30 0 1 0 0.1 0l-10-30z"/></g>
+        <path d="M200 236 L192 204" stroke="#2f7a2f" stroke-width="4"/>
+        <g transform="translate(316 204)"><path d="M0 0 c-12-18 4-30 0-34 c-4 4 12 16 0 34z" fill="#ff8fb1" stroke="#c4446e" stroke-width="3"/><path d="M0 0 c-20-6-22-24-14-26 c0 8 8 16 14 26zM0 0 c20-6 22-24 14-26 c0 8-8 16-14 26z" fill="#ffb3c9" stroke="#c4446e" stroke-width="3"/></g>
+        <g class="hero" transform="translate(0 0)">
+          <ellipse cx="200" cy="208" rx="54" ry="38" fill="#57c35a" stroke="#173a2a" stroke-width="5"/>
+          <ellipse cx="200" cy="218" rx="34" ry="20" fill="#c8f0a8"/>
+          <circle cx="176" cy="166" r="20" fill="#57c35a" stroke="#173a2a" stroke-width="5"/><circle cx="224" cy="166" r="20" fill="#57c35a" stroke="#173a2a" stroke-width="5"/>
+          <circle cx="178" cy="166" r="9" fill="#fff"/><circle cx="222" cy="166" r="9" fill="#fff"/><circle cx="180" cy="168" r="5" fill="#173a2a"/><circle cx="220" cy="168" r="5" fill="#173a2a"/>
+          <path d="M178 196 q22 16 44 0" stroke="#173a2a" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <ellipse cx="154" cy="240" rx="20" ry="9" fill="#57c35a" stroke="#173a2a" stroke-width="4"/><ellipse cx="246" cy="240" rx="20" ry="9" fill="#57c35a" stroke="#173a2a" stroke-width="4"/>
+        </g>
+      </svg>
+      <span class="nm">Frog Pond</span>
+    </a>
+    <button class="spk" aria-label="Hear this game's name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="#173a2a"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" stroke="#173a2a" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></button>
+    <svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8z" fill="#ffd23f" stroke="#173a2a" stroke-width="1.6" stroke-linejoin="round"/></svg>
+  </li>
+
+  <li class="g" data-g="home">
+    <a class="tile" href="journey/index.html">
+      <svg class="pic" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect width="400" height="300" fill="#d9f3ff"/>
+        <path d="M0 150 Q90 96 190 128 T400 96 V300 H0z" fill="#8fd16a"/>
+        <path d="M0 200 Q120 160 240 190 T400 170 V300 H0z" fill="#6cc551"/>
+        <path d="M40 300 C60 240 170 250 190 210 S260 150 310 118" stroke="#c9a46a" stroke-width="30" fill="none" stroke-linecap="round"/>
+        <path d="M40 300 C60 240 170 250 190 210 S260 150 310 118" stroke="#e8cf9a" stroke-width="18" fill="none" stroke-linecap="round" stroke-dasharray="2 18"/>
+        <g stroke="#173a2a" stroke-width="4"><rect x="74" y="112" width="12" height="40" fill="#8a5a2b"/><circle cx="80" cy="102" r="30" fill="#3f9a3a"/><rect x="236" y="216" width="10" height="34" fill="#8a5a2b"/><circle cx="241" cy="206" r="24" fill="#4aa63a"/></g>
+        <g transform="translate(312 64)" stroke="#173a2a" stroke-width="4" stroke-linejoin="round"><rect x="-30" y="20" width="60" height="44" fill="#fff0c2"/><path d="M-40 24 L0 -12 L40 24z" fill="#e8584a"/><rect x="-9" y="38" width="18" height="26" fill="#8a5a2b"/><circle cx="20" cy="36" r="6" fill="#ffd23f"/></g>
+        <g class="hero">
+          <ellipse cx="96" cy="246" rx="40" ry="28" fill="#57c35a" stroke="#173a2a" stroke-width="5"/>
+          <ellipse cx="96" cy="254" rx="24" ry="14" fill="#c8f0a8"/>
+          <circle cx="80" cy="216" r="15" fill="#57c35a" stroke="#173a2a" stroke-width="5"/><circle cx="112" cy="216" r="15" fill="#57c35a" stroke="#173a2a" stroke-width="5"/>
+          <circle cx="83" cy="215" r="7" fill="#fff"/><circle cx="115" cy="215" r="7" fill="#fff"/><circle cx="86" cy="214" r="4" fill="#173a2a"/><circle cx="118" cy="214" r="4" fill="#173a2a"/>
+          <path d="M82 238 q16 11 30 0" stroke="#173a2a" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path d="M132 214 l10-26 22 8z" fill="#ffd23f" stroke="#173a2a" stroke-width="3" stroke-linejoin="round"/><path d="M134 236 L140 190" stroke="#8a5a2b" stroke-width="4"/>
+        </g>
+      </svg>
+      <span class="nm">Frog's Way Home</span>
+    </a>
+    <button class="spk" aria-label="Hear this game's name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="#173a2a"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" stroke="#173a2a" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></button>
+    <svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8z" fill="#ffd23f" stroke="#173a2a" stroke-width="1.6" stroke-linejoin="round"/></svg>
+  </li>
+
+  <li class="g" data-g="monster">
+    <a class="tile" href="feed-the-monster/index.html">
+      <svg class="pic" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect width="400" height="300" fill="#fff6d6"/>
+        <path d="M0 176 Q200 150 400 176 V300 H0z" fill="#8fd16a"/>
+        <g transform="translate(0 232)"><path d="M10 0 H140 L150 60 H0z" fill="#fff" stroke="#173a2a" stroke-width="4"/><g fill="#e8584a" opacity=".8"><rect x="12" y="2" width="22" height="18"/><rect x="56" y="2" width="22" height="18"/><rect x="100" y="2" width="22" height="18"/><rect x="34" y="20" width="22" height="20"/><rect x="78" y="20" width="22" height="20"/><rect x="122" y="20" width="20" height="20"/></g></g>
+        <g transform="translate(76 232)"><circle r="30" fill="#e0a458" stroke="#c98436" stroke-width="5"/><g fill="#7a4a20"><circle cx="-10" cy="-8" r="4"/><circle cx="10" cy="-12" r="4"/><circle cx="12" cy="8" r="4"/><circle cx="-8" cy="12" r="4"/></g></g>
+        <g class="hero">
+          <path d="M180 250 C150 250 160 140 190 110 C210 70 290 70 310 110 C340 140 350 250 320 250z" fill="#2ec4b6" stroke="#173a2a" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M200 104 l-12-26 22 12zM300 104 l12-26 -22 12z" fill="#2ec4b6" stroke="#173a2a" stroke-width="4" stroke-linejoin="round"/>
+          <circle cx="228" cy="132" r="18" fill="#fff" stroke="#173a2a" stroke-width="4"/><circle cx="272" cy="132" r="18" fill="#fff" stroke="#173a2a" stroke-width="4"/>
+          <circle cx="224" cy="136" r="8" fill="#173a2a"/><circle cx="268" cy="136" r="8" fill="#173a2a"/><circle cx="221" cy="132" r="3" fill="#fff"/><circle cx="265" cy="132" r="3" fill="#fff"/>
+          <path d="M210 174 Q250 236 290 174z" fill="#7a1f3d" stroke="#173a2a" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M222 176 l8 12 8-12zM262 176 l8 12 8-12z" fill="#fff"/>
+          <ellipse cx="250" cy="208" rx="14" ry="7" fill="#ff8fb1"/>
+          <ellipse cx="200" cy="252" rx="22" ry="10" fill="#1f9488" stroke="#173a2a" stroke-width="4"/><ellipse cx="300" cy="252" rx="22" ry="10" fill="#1f9488" stroke="#173a2a" stroke-width="4"/>
+        </g>
+      </svg>
+      <span class="nm">Feed the Monster</span>
+    </a>
+    <button class="spk" aria-label="Hear this game's name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="#173a2a"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" stroke="#173a2a" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></button>
+    <svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8z" fill="#ffd23f" stroke="#173a2a" stroke-width="1.6" stroke-linejoin="round"/></svg>
+  </li>
+</ul>
+
+<p class="grown">For grown-ups: tap the speaker to hear what to do. Tap a picture to play. The star marks the last game played on this device.</p>
+</main>
+
+<script>
+{
+// Where each game lives. Opened from the repo (a file, localhost or a static host) the tiles open the game folders beside this page;
+// opened as a claude.ai artifact they open each game's own published artifact.
+const GAMES={
+ pond:{name:'Frog Pond',line:'Frog Pond. Read a word, and Frog does it.',art:'https://claude.ai/artifact/WdTHw3kbtoXPdMQxJZMY1U'},
+ home:{name:"Frog's Way Home",line:"Frog's Way Home. Read words to help Frog get home.",art:'https://claude.ai/artifact/TEDSgv5aQiopfXcwFwwnK4'},
+ monster:{name:'Feed the Monster',line:'Feed the Monster. Read a word cookie, and feed the hungry monster.',art:'https://claude.ai/artifact/5VfXL2BmrXGB7RpNS2Vy7g'}
+};
+const inArtifact=/claude/i.test(location.hostname)||!!window.claude;
+const LS='firstReaders.lastGame';
+
+// ---- speech: the same browser voice as Matt's other games (Memory Garden, Math Games, and the reading games) ----
+let VOICE=null,LOCAL_VOICE=null,VOICE_FAILED=false,lastStop=0,sayTok=0;const LIVE=new Set();
+const hasWeb='speechSynthesis' in window;
+function pickVoice(){try{const vs=speechSynthesis.getVoices();if(!vs.length)return;const en=v=>/^en[-_]US/i.test(v.lang),anyEn=v=>/^en/i.test(v.lang)&&!/^en[-_]GB/i.test(v.lang)&&!/\b(UK|British|England)\b/i.test(v.name);
+ VOICE=[/natural/i,/google us/i,/samantha/i,/aria/i,/jenny/i].map(re=>vs.find(v=>en(v)&&re.test(v.name))).find(Boolean)||vs.find(en)||vs.find(anyEn)||vs.find(v=>/^en/i.test(v.lang))||null;
+ LOCAL_VOICE=vs.find(v=>v.localService&&en(v)&&/zira|aria|jenny|samantha|david|mark/i.test(v.name))||vs.find(v=>v.localService&&en(v))||vs.find(v=>v.localService&&anyEn(v))||null}catch(e){}}
+if(hasWeb){pickVoice();try{speechSynthesis.addEventListener('voiceschanged',pickVoice)}catch(e){}}
+function stopWeb(){lastStop=Date.now();try{speechSynthesis.cancel()}catch(e){}}
+// resolves when the phrase has been spoken, replaced or given up on; an online voice that does not start in 2 s is retried with a built-in one
+function webSay(t,rate,my){return new Promise(res=>{
+ let done=false,tm=0,tries=0;const fin=()=>{if(!done){done=true;clearTimeout(tm);res()}};
+ const attempt=local=>{if(done)return;if(my!==sayTok)return fin();tries++;let started=false;
+  if(!VOICE)pickVoice();const u=new SpeechSynthesisUtterance(t);u.rate=rate||.95;u.pitch=1.05;u.lang='en-US';const v=(local||VOICE_FAILED)&&LOCAL_VOICE?LOCAL_VOICE:VOICE;if(v)u.voice=v;LIVE.add(u);
+  const retry=()=>{if(done||started)return;if(my!==sayTok||tries>=3)return fin();if(!local&&u.voice&&!u.voice.localService)VOICE_FAILED=true;u._drop=true;stopWeb();clearTimeout(tm);tm=setTimeout(()=>attempt(true),200)};
+  u.onstart=()=>{started=true;clearTimeout(tm);tm=setTimeout(fin,3000+t.length*160/(rate||.95))};
+  u.onend=()=>{LIVE.delete(u);if(u._drop)return;if(started||my!==sayTok)fin();else retry()};
+  u.onerror=()=>{LIVE.delete(u);if(u._drop)return;if(started||my!==sayTok)fin();else retry()};
+  try{speechSynthesis.speak(u)}catch(e){return fin()}
+  tm=setTimeout(retry,2000)};
+ // Chrome drops a phrase started straight after stopping another, so wait a moment after a stop
+ try{if(speechSynthesis.speaking||speechSynthesis.pending)stopWeb()}catch(e){}
+ setTimeout(()=>attempt(false),Math.max(0,120-(Date.now()-lastStop)))})}
+function say(t,btn){const my=++sayTok;if(!hasWeb)return Promise.resolve();
+ document.querySelectorAll('.spk.on').forEach(b=>b.classList.remove('on'));if(btn)btn.classList.add('on');
+ return webSay(t,.95,my).then(()=>{if(btn&&my===sayTok)btn.classList.remove('on')})}
+
+// ---- tiles ----
+let last=null;try{last=localStorage.getItem(LS)}catch(e){}
+for(const li of document.querySelectorAll('.g')){
+ const g=GAMES[li.dataset.g],a=li.querySelector('a');
+ if(inArtifact){a.href=g.art;a.target='_blank';a.rel='noopener'}
+ a.setAttribute('aria-label','Play '+g.name);
+ if(last===li.dataset.g)li.classList.add('last');
+ a.addEventListener('click',()=>{try{localStorage.setItem(LS,li.dataset.g)}catch(e){}
+  document.querySelectorAll('.g.last').forEach(x=>x.classList.remove('last'));li.classList.add('last');
+  try{if(hasWeb)stopWeb()}catch(e){}});
+ li.querySelector('.spk').addEventListener('click',e=>say(g.line,e.currentTarget));
+}
+const hello=document.getElementById('hello');
+hello.addEventListener('click',()=>say('Which game do you want to play? Tap a speaker to hear a game. Tap a picture to play it.',hello));
+}
+</script>
+</body>
+</html>
