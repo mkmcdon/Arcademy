@@ -322,7 +322,9 @@ if('speechSynthesis' in window){pickVoice();try{speechSynthesis.addEventListener
 const LIVE=new Set();let spSeq=0,NOW=null,lastStop=0;
 /* say(): speak now, replacing whatever is being said. Resolves when the phrase is finished (never hangs). */
 function say(text,rate){
- if(!text||!('speechSynthesis' in window))return Promise.resolve();
+ if(!text)return Promise.resolve();
+ if(useTts()){const my=++spSeq;const p=ttsSay(text,rate);NOW=p;p.then(()=>{if(NOW===p)NOW=null});return p}
+ if(!('speechSynthesis' in window))return Promise.resolve();
  const my=++spSeq;rate=rate||.95;
  const p=new Promise(async res=>{
   let done=false,tm=null,tries=0;const fin=()=>{if(!done){done=true;clearTimeout(tm);res()}};
@@ -332,8 +334,8 @@ function say(text,rate){
   const attempt0=useLocal=>{if(done)return;if(my!==spSeq)return fin();tries++;let started=false;
    if(!VOICE)pickVoice();const u=new SpeechSynthesisUtterance(text);u.rate=rate;u.pitch=1.05;u.lang='en-US';
    const v=(useLocal||VOICE_FAILED)&&LOCAL_VOICE?LOCAL_VOICE:VOICE;if(v)u.voice=v;LIVE.add(u);
-   const retry=()=>{if(done||started)return;if(my!==spSeq||tries>=3)return fin();if(!useLocal&&u.voice&&!u.voice.localService)VOICE_FAILED=true;u._drop=true;lastStop=Date.now();try{speechSynthesis.cancel()}catch(e){}clearTimeout(tm);tm=setTimeout(()=>attempt(true),200)};
-   u.onstart=()=>{started=true;clearTimeout(tm);tm=setTimeout(fin,3000+text.length*160/rate)};
+   const retry=()=>{if(done||started)return;if(my!==spSeq)return fin();if(tries>=3){webFailed();if(PHONE.webDead)return void ttsSay(text,rate).then(fin);return fin()}if(!useLocal&&u.voice&&!u.voice.localService)VOICE_FAILED=true;u._drop=true;lastStop=Date.now();try{speechSynthesis.cancel()}catch(e){}clearTimeout(tm);tm=setTimeout(()=>attempt(true),200)};
+   u.onstart=()=>{started=true;PHONE.webWorks=true;clearTimeout(tm);tm=setTimeout(fin,3000+text.length*160/rate)};
    u.onend=()=>{LIVE.delete(u);if(u._drop)return;if(started)fin();else retry()};
    u.onerror=e=>{LIVE.delete(u);if(u._drop)return;const why=e&&e.error;if(why==='interrupted'||why==='canceled'||my!==spSeq)return fin();retry()};
    tm=setTimeout(retry,2000);
@@ -344,14 +346,34 @@ function say(text,rate){
 async function sayQ(text){await speechIdle();if(SO)await Promise.race([SO,new Promise(r=>setTimeout(r,8000))]);return say(text)}
 /* letter sounds and recordings wait for speech to finish, so they never play over it */
 function speechIdle(){return NOW?Promise.race([NOW,new Promise(r=>setTimeout(r,12000))]):Promise.resolve()}
-function hush(){spSeq++;NOW=null;lastStop=Date.now();try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}}
+function hush(){spSeq++;NOW=null;try{ttsStop()}catch(e){}lastStop=Date.now();try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}}
 // recorded speech sounds (sounds.js)
 const MAP={c:['k'],x:['k','s']};
 const REC=()=>window.FP_SOUNDS||{};
 const phon=w=>[...w].map(c=>MAP[c]||[c]);
 const hasRec=w=>phon(w).every(a=>a.every(k=>REC()[k]));
 let AC=null;const BUF={};
-function ac(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}return AC}
+function ac(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume()}catch(e){}return AC}
+// ---- sound on phones (iPhone, iPad, Android) ----
+// Phones only let a page make sound from inside a tap. So inside each tap: let sound play even when an iPhone's
+// ring/silent switch is on silent (as a video does), wake the sound engine if the phone paused it, and start the
+// speech voice once. Where the browser has no working speech voice (some in-app browsers), the Claude voice reads instead.
+const PHONE=window.FR_PHONE={tapped:false,webWorks:false,webDead:false,primed:false,el:null,tts:null,get sound(){try{return typeof AC!=='undefined'&&AC?AC.state:'none'}catch(e){return 'none'}}};
+(async()=>{try{if(window.claude&&window.claude.use)PHONE.tts=await window.claude.use('tts')}catch(e){}})();
+function phoneWake(){PHONE.tapped=true;
+ try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}
+ const iOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ if(iOS&&!navigator.audioSession&&!PHONE.el){try{const el=PHONE.el=document.createElement('audio');el.setAttribute('x-webkit-airplay','deny');el.loop=true;el.src='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';const p=el.play();if(p&&p.catch)p.catch(()=>{PHONE.el=null})}catch(e){PHONE.el=null}}
+ try{const c=typeof ac==='function'?ac():null;if(c){if(c.state!=='running')c.resume();const b=c.createBuffer(1,1,22050),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(0)}}catch(e){}
+ if(!PHONE.primed&&'speechSynthesis' in window){PHONE.primed=true;try{if(!speechSynthesis.speaking&&!speechSynthesis.pending){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}}}
+['touchend','pointerup','click','keydown'].forEach(t=>document.addEventListener(t,phoneWake,{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')try{if(typeof AC!=='undefined'&&AC&&AC.state!=='running')AC.resume()}catch(e){}});
+// browser speech that never starts, after a tap, means this device has no working voice: use the Claude voice from then on
+function webFailed(){if(PHONE.tapped&&!PHONE.webWorks&&PHONE.tts)PHONE.webDead=true}
+const useTts=()=>!!PHONE.tts&&(!('speechSynthesis' in window)||PHONE.webDead);
+function ttsSay(t,rate){if(!PHONE.tts||!t)return Promise.resolve();return Promise.race([PHONE.tts.speak(t,{rate:Math.min(1.5,Math.max(.7,rate||.95)),language:'en'}).catch(()=>{}),new Promise(r=>setTimeout(r,4000+t.length*150))])}
+function ttsStop(){try{if(PHONE.tts)PHONE.tts.stop()}catch(e){}}
+
 async function buf(k){if(BUF[k])return BUF[k];const b=atob(REC()[k].split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);BUF[k]=await new Promise((r,j)=>ac().decodeAudioData(u.buffer,r,j));return BUF[k]}
 function playB(b,at){const n=AC.createBufferSource();n.buffer=b;n.connect(AC.destination);n.start(at||0);return n}
 let soSeq=0;

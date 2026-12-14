@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Block Math Play</title>
-<link rel="stylesheet" href="fonts/fonts.css">
 <meta name="claude:search" content="A start screen for young children learning addition and subtraction with Math-U-See style colored blocks. Each child picks a smiling block buddy as their profile, then chooses one of three games: building a block tower town, feeding block monsters, or crossing islands on block bridges. Progress through the facts, from plus zero to minus nine with mixed reviews, is saved per child and shared across the games.">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 /* VOICE: cheerful toy box, almost no reading needed; everything speaks when tapped
    IDEA: the family's block set as a cast of characters; each child is a block buddy
@@ -69,11 +69,17 @@ h2{font-size:clamp(26px,5vw,38px);line-height:1.05;margin:4px 0 10px;text-align:
 #game{position:fixed;inset:0;background:#000;z-index:10}
 #game iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#8fd3ff}
 #homeBtn{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.25),0 0 0 3px rgba(31,63,143,.35);display:grid;place-items:center;z-index:2;opacity:.92}
-#homeBtn svg{width:32px;height:32px}
-.gear{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.7);display:grid;place-items:center;position:relative}
-.gear svg{width:28px;height:28px}
-.gear i{position:absolute;inset:-4px;border-radius:50%;border:4px solid #1f3f8f;clip-path:inset(0 100% 0 0);transition:clip-path 0s}
-.gear.hold i{clip-path:inset(0 0 0 0);transition:clip-path 1.5s linear}
+#homeBtn svg{width:32px;height:32px;flex:none}
+#homeBtn span{display:none;font-weight:800;font-size:22px;color:#1f3f8f;padding-right:6px}
+#homeBtn.arm{width:auto;padding:0 14px 0 12px;border-radius:28px;display:flex;gap:6px;align-items:center;opacity:1;box-shadow:0 4px 0 rgba(0,0,0,.25),0 0 0 4px #ffd400;animation:pulse 1s ease-in-out infinite}
+#homeBtn.arm span{display:inline}
+#makeGo.ready{animation:pulse 1.2s ease-in-out infinite}
+.gear{min-height:48px;padding:4px 16px 4px 10px;border-radius:24px;background:rgba(255,255,255,.85);display:flex;align-items:center;gap:8px;position:relative;overflow:hidden;font-weight:700;font-size:16px;color:#1f3f8f;box-shadow:0 4px 0 rgba(0,0,0,.12);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.gear svg{width:26px;height:26px;position:relative}
+.gear span{position:relative;line-height:1.1;text-align:left}.gear small{display:block;font-size:12px;font-weight:600;color:#5d5a7a}
+.gear i{position:absolute;inset:0;background:#cfe0ff;transform:scaleX(0);transform-origin:left;transition:transform 0s}
+.gear.hold i{transform:scaleX(1);transition:transform 1.5s linear}
+.gtip{font-size:15px;font-weight:700;color:#1f3f8f;background:#fff;border-radius:12px;padding:6px 12px;box-shadow:0 4px 12px rgba(20,40,90,.15)}
 .hint{font-size:15px;color:#3d4a6b;margin-top:auto;padding-top:14px;text-align:center}
 #grown{align-items:stretch}
 #grown .panel{width:min(100%,760px);margin:0 auto;background:#fff;border-radius:22px;padding:18px 20px;box-shadow:0 8px 24px rgba(20,40,90,.15)}
@@ -86,19 +92,20 @@ h2{font-size:clamp(26px,5vw,38px);line-height:1.05;margin:4px 0 10px;text-align:
 .prow .acts button{min-height:44px;padding:2px 14px;border-radius:22px;background:#eef2f8;font-weight:700;font-size:16px}
 .prow .acts .del{background:#ffe3e3;color:#b3261e}
 .prow input{font:700 20px "Baloo 2",system-ui;padding:6px 10px;border-radius:10px;border:2px solid #c7cfdb;width:100%;min-height:44px}
+.prow.wide{grid-template-columns:56px minmax(0,1fr)}.prow.wide .acts{grid-column:1/-1}
 @media(max-width:560px){.prow{grid-template-columns:56px minmax(0,1fr)}.prow .acts{grid-column:1/-1}}
 .note{font-size:15px;color:#5d5a7a;margin:10px 0 0}
-@media(prefers-reduced-motion:reduce){.bead.next{animation:none}*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){.bead.next,#homeBtn.arm,#makeGo.ready{animation:none}*{transition:none!important}}
 </style>
 </head>
 <body>
 
 <section id="who" class="scr">
+  <div class="top"><span class="sp"></span><span class="gtip" id="gearTip" hidden>Grown-ups: press and hold</span><button class="gear" id="gear" aria-label="Parents: press and hold to open"><i></i><span>Parents<small>press and hold</small></span></button></div>
   <h1>Block Math Play</h1>
   <h2>Who is playing? <button class="say" data-say="Who is playing? Tap your block buddy." aria-label="Say it"></button></h2>
   <div class="shelf" id="kids"></div>
   <p class="hint" id="syncNote"></p>
-  <div style="margin-top:8px"><button class="gear" id="gear" aria-label="Grown-ups: hold to open"><i></i></button></div>
 </section>
 
 <section id="make" class="scr" hidden>
@@ -125,9 +132,9 @@ h2{font-size:clamp(26px,5vw,38px);line-height:1.05;margin:4px 0 10px;text-align:
 
 <section id="grown" class="scr" hidden>
   <div class="panel">
-    <div class="top"><h2 style="margin:0">For grown-ups</h2><span class="sp"></span><button class="small" data-go="who">Done</button></div>
+    <div class="top"><h2 style="margin:0">Parents</h2><span class="sp"></span><button class="small" data-go="who">Done</button></div>
     <div id="plist"></div>
-    <p class="note">Progress is saved on this device, and also to your Claude account when you are signed in, so it follows the account to other devices. Levels follow the Math-U-See Alpha order: 0s, 1s, 2s, 9s, 8s, doubles, making 10, making 9, extra facts, then 7s, 6s, 5s, 3s and 4s. Each has a plus level and a minus level, then a mixed review. Each game keeps its own place in that path, so a child practices every level in all three games. A level opens the next one only when at least 8 of every 10 facts are right on the first try, so guessing can't skip ahead. A fact counts as known after three right answers in a row. Restart levels sends a child back to the first level in every game (known facts, city, coins and friends are kept).</p>
+    <p class="note">Progress is saved on this device, and also to your Claude account when you are signed in, so it follows the account to other devices. Levels follow the Math-U-See Alpha order: 0s, 1s, 2s, 9s, 8s, doubles, making 10, making 9, extra facts, then 7s, 6s, 5s, 3s and 4s. Each has a plus level and a minus level, then a mixed review. Each game keeps its own place in that path, so a child practices every level in all three games. A level opens the next one only when at least 8 of every 10 facts are right on the first try, so guessing can't skip ahead. A fact counts as known after three right answers in a row. Restart levels sends a child back to the first level in one game or in all three (known facts, city, coins and friends are kept). Delete removes the child and all of their progress.</p>
   </div>
 </section>
 
@@ -209,9 +216,9 @@ function renderWho(){
 
 let pick=0;
 function startMake(){
-  pick=0;$('#nameIn').value='';$('#makeGo').disabled=true;
+  pick=0;$('#nameIn').value='';$('#makeGo').disabled=true;$('#makeGo').classList.remove('ready');
   $('#buds').innerHTML=[1,2,3,4,5,6,7,8,9,10].map(n=>`<button class="bud" data-n="${n}" aria-pressed="false" aria-label="${CNAME[n]} buddy">${buddy(n)}</button>`).join('');
-  $$('.bud').forEach(b=>b.onclick=()=>{pick=+b.dataset.n;$$('.bud').forEach(x=>x.setAttribute('aria-pressed',x===b));b.innerHTML=buddy(pick,'o');setTimeout(()=>b.innerHTML=buddy(pick),500);$('#makeGo').disabled=false;say(CNAME[pick]+'! '+pick);});
+  $$('.bud').forEach(b=>b.onclick=()=>{pick=+b.dataset.n;$$('.bud').forEach(x=>x.setAttribute('aria-pressed',x===b));b.innerHTML=buddy(pick,'o');setTimeout(()=>b.innerHTML=buddy(pick),500);$('#makeGo').disabled=false;$('#makeGo').classList.add('ready');$('#makeGo').scrollIntoView({block:'nearest',behavior:'smooth'});say(CNAME[pick]+'! '+pick+'. Now tap Let\'s play!');});
   show('make');
 }
 function makeProfile(){
@@ -250,8 +257,13 @@ function renderPlay(){
 /* ---------- running a game ---------- */
 let running=null;
 function launch(g){running=g;say(g.say);$('#frame').src=g.dir+'/index.html';$('#game').hidden=false}
-function closeGame(){$('#game').hidden=true;$('#frame').src='about:blank';running=null;try{speechSynthesis.cancel()}catch(e){};renderPlay();show('play')}
-$('#homeBtn').innerHTML=HOUSE;$('#homeBtn').onclick=closeGame;
+function closeGame(){disarmHome();$('#game').hidden=true;$('#frame').src='about:blank';running=null;try{speechSynthesis.cancel()}catch(e){};renderPlay();show('play')}
+/* Two taps to leave a game, so a stray tap in the corner doesn't end a round. */
+let homeArm=null;
+function disarmHome(){clearTimeout(homeArm);homeArm=null;$('#homeBtn').classList.remove('arm');$('#homeBtn').setAttribute('aria-label','Home')}
+$('#homeBtn').innerHTML=HOUSE+'<span>Home?</span>';
+$('#homeBtn').onclick=()=>{if(homeArm){closeGame();return}
+  $('#homeBtn').classList.add('arm');$('#homeBtn').setAttribute('aria-label','Tap again to go home');say('Tap again to go home.');homeArm=setTimeout(disarmHome,3500)};
 window.addEventListener('message',e=>{
   const fr=$('#frame');if(!running||e.source!==fr.contentWindow)return;
   const d=e.data;if(!d||typeof d.type!=='string'||d.type.indexOf('mathgame:')!==0)return;
@@ -271,11 +283,13 @@ window.addEventListener('message',e=>{
 });
 
 /* ---------- grown-ups (hold the gear) ---------- */
-const gear=$('#gear');gear.insertAdjacentHTML('beforeend',GEAR);let ht=null;
-const hs=e=>{e.preventDefault();gear.classList.add('hold');ht=setTimeout(()=>{gear.classList.remove('hold');renderGrown();show('grown')},1500)};
-const he=()=>{gear.classList.remove('hold');clearTimeout(ht)};
+const gear=$('#gear');gear.querySelector('i').insertAdjacentHTML('afterend',GEAR);let ht=null,opened=false,tipT=null;
+const hs=e=>{e.preventDefault();opened=false;gear.classList.add('hold');ht=setTimeout(()=>{opened=true;gear.classList.remove('hold');$('#gearTip').hidden=true;confirmDel=confirmReset=null;renderGrown();show('grown')},1500)};
+const he=e=>{const wasHolding=gear.classList.contains('hold');gear.classList.remove('hold');clearTimeout(ht);
+  if(e.type==='pointerup'&&wasHolding&&!opened){const t=$('#gearTip');t.hidden=false;clearTimeout(tipT);tipT=setTimeout(()=>t.hidden=true,2500)}};
+gear.addEventListener('contextmenu',e=>e.preventDefault());
 gear.addEventListener('pointerdown',hs);['pointerup','pointerleave','pointercancel'].forEach(t=>gear.addEventListener(t,he));
-gear.addEventListener('keydown',e=>{if(e.key==='Enter'){renderGrown();show('grown')}});
+gear.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();confirmDel=confirmReset=null;renderGrown();show('grown')}});
 let confirmDel=null,confirmReset=null;
 function renderGrown(){
   const ks=live();
@@ -283,14 +297,17 @@ function renderGrown(){
     const known=Object.values(p.mastery).filter(m=>m.s>=3).length,nx=nextOf(p);
     const lv=SHARED?`${doneCount(p)} of ${LEVELS.length} levels done · next: ${nx?esc(nx.name):'all done'}`:GAMES.map(g=>{const x=nextOf(p,g.id);return `${esc(g.name.replace('Block ',''))}: ${doneCount(p,g.id)} of ${LEVELS.length}, next ${x?esc(x.name):'all done'}`}).join('<br>');
     const tries=Object.values(p.mastery).reduce((a,m)=>a+m.r+m.w,0),right=Object.values(p.mastery).reduce((a,m)=>a+m.r,0);
-    return `<div class="prow" data-id="${esc(p.id)}">${buddy(p.buddy)}<div><div class="nm">${esc(p.name)}</div><div class="meta">${lv}<br>${known} of ${ALLFACTS} facts known · ${tries?Math.round(100*right/tries)+'% right on first try':'no answers yet'}</div></div>
-    <div class="acts">${confirmDel===p.id?'<button class="del" data-a="yes">Yes, delete</button><button data-a="no">Keep</button>':confirmReset===p.id?'<button class="del" data-a="ryes">Yes, restart levels</button><button data-a="rno">Cancel</button>':'<button data-a="ren">Rename</button><button data-a="reset">Restart levels</button><button class="del" data-a="del">Delete</button>'}</div></div>`}).join(''):'<p>No players yet.</p>';
+    return `<div class="prow${confirmReset===p.id?' wide':''}" data-id="${esc(p.id)}">${buddy(p.buddy)}<div><div class="nm">${esc(p.name)}</div><div class="meta">${lv}<br>${known} of ${ALLFACTS} facts known · ${tries?Math.round(100*right/tries)+'% right on first try':'no answers yet'}</div></div>
+    <div class="acts">${confirmDel===p.id?'<button class="del" data-a="yes">Yes, delete</button><button data-a="no">Keep</button>':confirmReset===p.id?'<span class="meta" style="flex-basis:100%;text-align:right">Restart levels in:</span>'+GAMES.map(g=>`<button class="del" data-a="r:${g.id}">${esc(g.name.replace('Block ',''))}</button>`).join('')+'<button class="del" data-a="r:all">All 3 games</button><button data-a="rno">Cancel</button>':'<button data-a="ren">Rename</button><button data-a="reset">Restart levels</button><button class="del" data-a="del">Delete</button>'}</div></div>`}).join(''):'<p>No players yet.</p>';
   $$('.prow').forEach(r=>{const id=r.dataset.id;r.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{
     const a=b.dataset.a,p=P[id];
     if(a==='del'){confirmDel=id;confirmReset=null;renderGrown()}
     else if(a==='reset'){confirmReset=id;confirmDel=null;renderGrown()}
     else if(a==='rno'){confirmReset=null;renderGrown()}
-    else if(a==='ryes'){confirmReset=null;p.levels={};Object.values(p.games||{}).forEach(g=>{if(g)g.stars={}});touch(p);renderGrown()}
+    else if(a.indexOf('r:')===0){confirmReset=null;const w=a.slice(2);
+      if(w==='all'){p.levels={};Object.values(p.games||{}).forEach(g=>{if(g)g.stars={}})}
+      else if(GAMES.some(g=>g.id===w)){const g=p.games&&p.games[w];if(g)g.stars={}}
+      touch(p);renderGrown()}
     else if(a==='no'){confirmDel=null;renderGrown()}
     else if(a==='yes'){confirmDel=null;P[id]={id,deleted:true,created:p.created};touch(P[id]);renderGrown()}
     else if(a==='ren'){const box=r.querySelector('.nm');box.innerHTML=`<form><input maxlength="14" aria-label="New name"></form>`;const f=box.querySelector('form'),i=f.querySelector('input');i.value=p.name;i.focus();
