@@ -153,16 +153,30 @@ h1{font-size:24px;line-height:1.05;margin:0;letter-spacing:-.01em}
 @media(max-width:600px){h1{font-size:20px}.word{min-height:88px}.cards{gap:10px;padding:14px 12px 10px}.next{width:66px;height:66px}}
 @media(max-height:560px){header{padding:4px 16px}.word{min-height:70px;font-size:40px}.plot svg{height:48px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
+.homeB{flex:none;width:44px;height:44px;border-radius:50%;border:3px solid var(--ink);background:var(--card);color:var(--ink);display:grid;place-items:center;padding:0;text-decoration:none}.homeB svg{width:24px;height:24px}.homeB:active{translate:0 3px}
+@media(max-width:420px){header{gap:6px;padding:8px 8px 6px}.count{display:none}.pads{gap:2px}.pads i{width:10px;height:9px}}
+/* phones turned sideways: scene on the left, word cards in a column on the right, so the picture Frog wants stays big */
+@media(orientation:landscape) and (max-height:500px){
+ #app{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+ header{grid-column:1/-1;padding:4px 12px}
+ .stage{grid-column:1;grid-row:2/4;margin:0 6px 8px 12px}
+ .cards{grid-column:2;grid-row:2;grid-template-columns:minmax(0,1fr)!important;align-content:center;gap:10px;padding:4px 12px 8px 6px}
+ .word{min-height:0;height:clamp(52px,15vh,76px);font-size:clamp(32px,10vh,48px);box-shadow:0 5px 0 var(--ink)}
+ .bed{grid-column:2;grid-row:3;margin:0 12px 8px 6px;border-radius:16px;border-top-width:4px;padding:4px 0}
+ .plot{width:56px}.plot svg{width:44px;height:38px}.plot b{font-size:15px}.empty{padding:8px 4px;font-size:14px}
+ .next{width:60px;height:60px}.hear{width:52px;height:52px}}
 </style>
 </head>
 <body>
 <div id="app">
 <header>
+  <a class="homeB" id="homeB" href="../index.html" aria-label="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5L12 4l8.5 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10.5V20h4.5v-5.5h3V20H18v-9.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/></svg></a>
   <h1>Frog Pond</h1>
   <div class="fam" id="famChip" aria-label="Vowel">a</div>
   <div class="pads" id="pads" aria-label="This round"></div>
   <div style="flex:1"></div>
   <div class="count" aria-label="Flowers grown"><svg viewBox="0 0 60 60"><g transform="translate(30 30)"><circle r="9" cx="0" cy="-12" fill="#f15bb5"/><circle r="9" cx="11" cy="-4" fill="#f15bb5"/><circle r="9" cx="7" cy="10" fill="#f15bb5"/><circle r="9" cx="-7" cy="10" fill="#f15bb5"/><circle r="9" cx="-11" cy="-4" fill="#f15bb5"/><circle r="7" fill="#ffd23f"/></g></svg><span id="bloomN">0</span></div>
+  <button type="button" id="frChip"></button>
   <button class="gear" id="gear" aria-label="Grown-ups"><svg viewBox="0 0 24 24" fill="none" stroke="#173a2a" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
 </header>
 
@@ -259,11 +273,198 @@ h1{font-size:24px;line-height:1.05;margin:0;letter-spacing:-.01em}
   <p>Words come one vowel at a time (a, i, o, u, then e), with earlier words mixed back in. When every word of a vowel has sprouted, a new friend moves into the pond. Play comes in rounds of eight pages: the pads at the top fill in, gold for a first-try read. Only first-try reads grow the garden: seed, sprout, then bud in one sitting. A bud blooms when the word is read right again on a later day. Missed words come back sooner.</p>
   <ul class="prog" id="prog"></ul>
   <label><input type="checkbox" id="fast"> Fast growing for testing (buds bloom without waiting a day)</label>
-  <div class="btns"><button class="btn go" id="close">Back to the game</button><button class="btn warn" id="reset">Start a new garden</button></div>
+  <div class="btns"><button class="btn go" id="close">Back to the game</button><button class="btn fr-hold" id="frParent"><span>⚙︎ Hold to manage players</span></button><button class="btn warn" id="reset">Start a new garden</button></div>
   <p class="small" id="saveNote" style="margin-top:12px">Garden saved on this device.</p>
  </div>
 </div>
 
+<script>/*FR-PROFILES start: copied from profiles.js by tools/sync-profiles.py, edit that file*/
+/* First Readers: players (profiles) and the grown-ups panel, shared by the picker and all three games.
+   Modeled on Matt's Memory Garden and Math Games: "Who is playing?", a hold-to-open grown-ups button,
+   "Reset this player's progress" and "Delete player" with a second tap to confirm.
+   (In the code and storage a player is still called a reader.)
+   Source of truth is this file. tools/sync-profiles.py copies it into each page between the
+   FR-PROFILES markers, so every page still works on its own (as a file, on a web host, or as a Claude artifact).
+
+   - Each reader has their own progress in every game. The first reader made on a device keeps any
+     progress saved before readers existed (the old storage keys), later readers get keys ending in "@id".
+   - "Who is playing?" shows when no player is picked. Picking one in a game reloads the game as that player.
+   - The grown-ups panel opens by holding a button for 1.3 s, as in Math Games. There a grown-up can add, rename or
+     delete players and reset any game, or all games, for any player.
+   - A reset leaves a time stamp, so a game played as a Claude artifact doesn't pull the old progress back
+     from the cloud copy: cloud data saved before the reset is ignored and overwritten. */
+(function(){
+'use strict';
+var LS='firstReaders.', ls=window.localStorage, hasLS=true;
+try{ls.setItem(LS+'t','1');ls.removeItem(LS+'t')}catch(e){hasLS=false}
+function get(k){try{return hasLS?ls.getItem(k):null}catch(e){return null}}
+function set(k,v){try{if(hasLS)ls.setItem(k,v)}catch(e){}}
+function del(k){try{if(hasLS)ls.removeItem(k)}catch(e){}}
+function jget(k,d){try{var v=JSON.parse(get(k));return v==null?d:v}catch(e){return d}}
+
+var MONS=['Munch','Gobble','Nibble','Chomp','Gulp','Slurp','Shush','Snap','Stomp'];
+var GAMES=[
+ {id:'pond',name:'Frog Pond',key:'frogPondGarden.v1',doc:'garden',sum:function(d){
+   var w=(d&&d.words)||{},sp=0,bl=0,n=0;for(var k in w){n++;var s=+w[k].stage||0;if(s>=2)sp++;if(s===4)bl++}
+   if(!n)return '';return sp+(sp===1?' word':' words')+' sprouted, '+bl+' in bloom'}},
+ {id:'journey',name:"Frog's Way Home",key:'frogWayHome.v3',doc:'journey3',old:['frogWayHome.v2'],sum:function(d){
+   if(!d)return '';var n=Object.keys(d.done||{}).length,t=Object.keys(d.tr||{}).length;
+   if(!n&&!t&&!(d.souv||[]).length)return '';return n+' of 6 trips done'}},
+ {id:'monster',name:'Feed the Monster',key:'feedMonster.v1',doc:'monster',sum:function(d){
+   if(!d)return '';var who=Math.max(0,Math.min(8,+d.who||0)),g=(d.family||[]).length;
+   if(!who&&!g&&!(+d.stage)&&!(+d.bites))return '';
+   return 'feeding '+MONS[who]+' (monster '+(who+1)+' of 9), '+g+' grown up'}}
+];
+var AV=[['🐸','#b9ef9f'],['🐱','#ffd9a8'],['🐶','#f3d3b5'],['🐷','#ffc9d9'],['🐻','#e3c9a8'],['🐰','#e6e0ff'],['🦊','#ffc59e'],['🐢','#c8f0c0'],['🦁','#ffe39a'],['🐼','#e4e4e4'],['🐙','#ffc4f0'],['🦄','#e9d6ff']];
+
+function list(){var l=jget(LS+'readers',[]);return Array.isArray(l)?l.filter(function(p){return p&&p.id&&p.name}):[]}
+function saveList(l){set(LS+'readers',JSON.stringify(l))}
+function byId(id){var l=list();for(var i=0;i<l.length;i++)if(l[i].id===id)return l[i];return null}
+var CUR=byId(get(LS+'reader'));
+function game(id){for(var i=0;i<GAMES.length;i++)if(GAMES[i].id===id)return GAMES[i];return null}
+function keyFor(p,g){g=game(g);return p&&!p.legacy?g.key+'@'+p.id:g.key}
+function rsKey(p,g){return LS+'reset.'+g+'.'+p.id}
+// reset stamps as they were when the page loaded (a reset made now takes effect after the reload)
+var RS0={};if(CUR)GAMES.forEach(function(g){RS0[g.id]=+get(rsKey(CUR,g.id))||0});
+
+function slug(n){var s=String(n).toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,16)||'reader',id=s,i=2;while(byId(id))id=s+(i++);return id}
+function add(name,av){name=String(name||'').trim().slice(0,20);if(!name)return null;var l=list();
+ var p={id:slug(name),name:name,av:av|0};if(!l.length&&!get(LS+'legacyUsed')){p.legacy=true;set(LS+'legacyUsed','1')}
+ l.push(p);saveList(l);return p}
+function wipe(p,gid){var g=game(gid);del(keyFor(p,gid));if(p.legacy&&g.old)g.old.forEach(del);set(rsKey(p,gid),String(Date.now()))}
+function remove(id){var p=byId(id);if(!p)return;GAMES.forEach(function(g){wipe(p,g.id);del(rsKey(p,g.id))});
+ saveList(list().filter(function(q){return q.id!==id}));if(get(LS+'reader')===id)del(LS+'reader')}
+function rename(id,name){name=String(name||'').trim().slice(0,20);if(!name)return;var l=list();l.forEach(function(p){if(p.id===id)p.name=name});saveList(l)}
+
+/* ---------- look ---------- */
+var css='.fr-ov{position:fixed;inset:0;z-index:9000;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:max(16px,4vh) 14px;background:linear-gradient(#d9f3ff,#9fdcff 45%,#6cc551 85%,#4aa63a);font-family:Andika,"Comic Sans MS",system-ui,sans-serif;color:#173a2a;-webkit-tap-highlight-color:transparent}'+
+'.fr-ov.on{display:flex}.fr-ov.dim{background:rgba(23,58,42,.55)}'+
+'.fr-box{width:min(720px,100%);background:#fffdf6;border:5px solid #173a2a;border-radius:28px;box-shadow:0 9px 0 rgba(23,58,42,.28);padding:clamp(16px,3vw,28px);margin:auto 0}'+
+'.fr-box h2{margin:0 0 6px;font-size:clamp(26px,4vw,36px);line-height:1.1}.fr-box h3{margin:18px 0 8px;font-size:21px}.fr-box p{margin:6px 0;font-size:16px;line-height:1.45}'+
+'.fr-top{display:flex;align-items:center;gap:12px;margin-bottom:10px}.fr-top h2{flex:1;margin:0}'+
+'.fr-ov :where(button,input){font:inherit;color:inherit}.fr-ov button{cursor:pointer;touch-action:manipulation}'+
+'.fr-ov button:focus-visible,.fr-ov input:focus-visible{outline:4px solid #ff7a00;outline-offset:3px}'+
+'.fr-kids{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;margin:18px 0 8px}'+
+'.fr-kid{display:flex;flex-direction:column;align-items:center;gap:6px;width:128px;padding:12px 6px 10px;background:#fff;border:4px solid #173a2a;border-radius:24px;box-shadow:0 6px 0 rgba(23,58,42,.25);font-size:22px;font-weight:700;line-height:1.1;word-break:break-word}'+
+'.fr-kid:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(23,58,42,.25)}.fr-kid.cur{border-color:#ff7a00}'+
+'.fr-av{display:grid;place-items:center;width:74px;height:74px;border-radius:50%;border:3px solid #173a2a;font-size:44px;line-height:1}'+
+'.fr-btn{border:3px solid #173a2a;background:#fff;border-radius:999px;padding:8px 16px;font-weight:700;font-size:16px;min-height:44px}'+
+'.fr-btn.go{background:#57c35a}.fr-btn.warn{background:#ffe1e1;border-color:#9b1d1d;color:#7a1010}.fr-btn.warn.armed{background:#c62828;color:#fff}'+
+'.fr-x{flex:none;width:48px;height:48px;border-radius:50%;border:3px solid #173a2a;background:#fff;font-size:26px;font-weight:700;line-height:1;padding:0}'+
+'.fr-in{border:3px solid #173a2a;border-radius:14px;padding:8px 12px;font-size:20px;width:min(260px,100%);background:#fff}'+
+'.fr-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}'+
+'.fr-pick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.fr-pick button{width:48px;height:48px;border-radius:50%;border:3px solid transparent;font-size:28px;padding:0;line-height:1}.fr-pick button[aria-pressed=true]{border-color:#173a2a}'+
+'.fr-card{border:3px solid #173a2a;border-radius:20px;padding:12px 14px;margin:12px 0;background:#fff}'+
+'.fr-card .fr-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.fr-card .fr-hd b{font-size:22px;flex:1}.fr-card .fr-av{width:48px;height:48px;font-size:28px}'+
+'.fr-g{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 0;border-top:2px dashed #cfe3c4}.fr-g:first-of-type{border-top:0}.fr-g span{flex:1 1 220px}.fr-g i{font-style:normal;color:#47604f}'+
+'.fr-note{font-size:14px!important;color:#47604f}.fr-err{color:#9b1d1d;font-weight:700;min-height:1.4em}'+
+'.fr-chip{display:inline-flex;align-items:center;gap:6px;flex:none;height:44px;padding:0 12px 0 4px;border:3px solid #173a2a;border-radius:999px;background:#fffdf6;font:700 17px/1 Andika,"Comic Sans MS",system-ui,sans-serif;color:#173a2a;cursor:pointer;max-width:42vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+'.fr-chip .fr-av{width:34px;height:34px;font-size:21px;border-width:2px;flex:none}'+
+'@media (max-width:600px){.fr-chip>span:not(.fr-av){display:none}.fr-chip{padding:0 3px;gap:0}}'+
+'.fr-hold{position:relative;overflow:hidden;border:0;border-radius:14px;padding:10px 14px;font-size:14px;color:#24543c;background:rgba(255,253,246,.75);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}'+
+'.fr-hold::before{content:"";position:absolute;inset:0;background:#57c35a;opacity:.45;transform:scaleX(0);transform-origin:left}'+
+'.fr-hold.holding::before{transform:scaleX(1);transition:transform 1.3s linear}.fr-hold span{position:relative}'+
+'.fr-holdfix{position:fixed;right:14px;bottom:12px;z-index:50}'+
+'.fr-spk{flex:none;width:56px;height:56px;border-radius:50%;border:4px solid #173a2a;background:#ffd23f;display:grid;place-items:center;padding:0}';
+function el(h){var d=document.createElement('div');d.innerHTML=h;return d.firstElementChild}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
+function av(p){var a=AV[(p&&p.av)|0]||AV[0];return '<span class="fr-av" style="background:'+a[1]+'" aria-hidden="true">'+a[0]+'</span>'}
+var ov,opts={},afterClose=null;
+function mount(){if(ov)return;var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+ ov=el('<div class="fr-ov" role="dialog" aria-modal="true"></div>');document.body.appendChild(ov);
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&ov.classList.contains('on')&&ov.dataset.closable)close()})}
+function show(html,closable){mount();ov.innerHTML='<div class="fr-box">'+html+'</div>';ov.classList.toggle('dim',!!closable);
+ if(closable)ov.dataset.closable='1';else delete ov.dataset.closable;ov.classList.add('on');
+ var f=ov.querySelector('[autofocus]')||ov.querySelector('button');if(f)setTimeout(function(){f.focus()},30)}
+function close(){if(!ov)return;ov.classList.remove('on');ov.innerHTML='';var a=afterClose;afterClose=null;if(a)a();if(!CUR&&!ov.classList.contains('on'))who(false)}
+function speak(t){try{if(typeof window.say==='function'){window.say(t);return}var s=window.speechSynthesis;if(!s)return;s.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.95;u.pitch=1.05;s.speak(u)}catch(e){}}
+var SPK='<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="#173a2a"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" stroke="#173a2a" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>';
+
+/* ---------- who is reading ---------- */
+function who(cancelable){var l=list();
+ var kids=l.map(function(p){return '<button class="fr-kid'+(CUR&&CUR.id===p.id?' cur':'')+'" data-id="'+esc(p.id)+'">'+av(p)+esc(p.name)+'</button>'}).join('');
+ show('<div class="fr-top"><h2>Who is playing?</h2><button class="fr-spk" data-a="hear" aria-label="Hear this">'+SPK+'</button>'+(cancelable?'<button class="fr-x" data-a="x" aria-label="Close">×</button>':'')+'</div>'+
+  (l.length?'<p>Tap your picture.</p><div class="fr-kids">'+kids+'</div>':'<p>No players yet. A grown-up can add one: hold the button below.</p>')+
+  '<div class="fr-row" style="justify-content:center;margin-top:18px"><button class="fr-hold" id="fr-hold"><span>⚙︎ Hold to manage players</span></button></div>'+
+  (l.length?'':'<p class="fr-note" style="text-align:center">Progress saved before players existed goes to the first player you add.</p>'),cancelable);
+ hold(ov.querySelector('#fr-hold'),panel);
+ ov.onclick=function(e){var b=e.target.closest('button');if(!b){if(e.target===ov&&cancelable)close();return}
+  if(b.dataset.id)return choose(b.dataset.id);var a=b.dataset.a;
+  if(a==='x')close();else if(a==='hear')speak(l.length?'Who is playing? Tap your picture.':'Ask a grown-up to add your name.')}}
+function choose(id){var p=byId(id);if(!p)return;var same=CUR&&CUR.id===id;set(LS+'reader',id);try{sessionStorage.setItem(LS+'asked','1')}catch(e){}
+ if(opts.reload&&!same){location.reload();return}CUR=p;close();chip();if(opts.onPick)opts.onPick(p)}
+function newForm(back){var sel=Math.floor(Math.random()*AV.length);
+ show('<div class="fr-top"><h2>New player</h2><button class="fr-x" data-a="back" aria-label="Back">×</button></div>'+
+  '<p>Name</p><input class="fr-in" id="fr-name" maxlength="20" autocomplete="off" autofocus>'+
+  '<p style="margin-top:12px">Picture (helps a child who can\'t read names yet find theirs)</p><div class="fr-pick">'+
+  AV.map(function(a,i){return '<button data-av="'+i+'" style="background:'+a[1]+'" aria-pressed="'+(i===sel)+'" aria-label="Picture '+(i+1)+'">'+a[0]+'</button>'}).join('')+
+  '</div><p class="fr-err" id="fr-err"></p><div class="fr-row"><button class="fr-btn go" data-a="add">Add player</button><button class="fr-btn" data-a="back">Cancel</button></div>',false);
+ var go=function(){var n=ov.querySelector('#fr-name').value;if(!n.trim()){ov.querySelector('#fr-err').textContent='Type a name first.';return}add(n,sel);back()};
+ ov.querySelector('#fr-name').onkeydown=function(e){if(e.key==='Enter')go()};
+ ov.onclick=function(e){var b=e.target.closest('button');if(!b)return;
+  if(b.dataset.av!=null){sel=+b.dataset.av;ov.querySelectorAll('[data-av]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))})}
+  else if(b.dataset.a==='add')go();else if(b.dataset.a==='back')back()}}
+
+/* ---------- grown-ups ---------- */
+// press and hold, as in Math Games: a short tap does nothing, so a child won't open it by accident
+function hold(btn,fn){if(!btn)return;var t=0;var stop=function(){clearTimeout(t);btn.classList.remove('holding')};
+ var go=function(e){if(e)e.preventDefault();stop();btn.classList.add('holding');t=setTimeout(function(){stop();fn()},1300)};
+ btn.addEventListener('pointerdown',go);['pointerup','pointerleave','pointercancel','blur'].forEach(function(k){btn.addEventListener(k,stop)});
+ btn.addEventListener('contextmenu',function(e){e.preventDefault()});
+ btn.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&!e.repeat)go(e)});btn.addEventListener('keyup',stop)}
+var dirty=false;
+function panel(){var l=list();
+ var cards=l.map(function(p){
+  var rows=GAMES.map(function(g){var d=jget(keyFor(p,g.id),null),s='';try{s=g.sum(d)}catch(e){}
+   return '<div class="fr-g"><span><b>'+esc(g.name)+':</b> <i>'+(s?esc(s):'not started')+'</i></span><button class="fr-btn warn" data-a="reset" data-id="'+esc(p.id)+'" data-g="'+g.id+'">Reset</button></div>'}).join('');
+  return '<div class="fr-card"><div class="fr-hd">'+av(p)+'<b>'+esc(p.name)+(CUR&&CUR.id===p.id?' <span class="fr-note">(playing now)</span>':'')+'</b>'+
+   '<button class="fr-btn" data-a="ren" data-id="'+esc(p.id)+'">Rename</button><button class="fr-btn warn" data-a="all" data-id="'+esc(p.id)+'">Reset this player\'s progress</button><button class="fr-btn warn" data-a="del" data-id="'+esc(p.id)+'">Delete player</button></div>'+rows+'</div>'}).join('');
+ show('<div class="fr-top"><h2>Grown-ups</h2><button class="fr-x" data-a="x" aria-label="Close">×</button></div>'+
+  '<p>Each player has their own progress in every game. Reset keeps the player but starts one game, or every game, over. Delete removes the player completely. Both ask for a second tap and can\'t be undone.</p>'+
+  '<h3>Players</h3>'+(cards||'<p>No players yet.</p>')+
+  '<div class="fr-row"><button class="fr-btn go" data-a="new">＋ Add player</button>'+(l.length?'<button class="fr-btn" data-a="switch">👥 Switch player</button>':'')+'</div>'+
+  '<p class="fr-note" style="margin-top:16px">Players and progress are kept in this browser on this device. When the games are played as Claude artifacts, each game keeps its own list of players.</p>',true);
+ ov.onclick=function(e){if(e.target===ov)return close();var b=e.target.closest('button');if(!b)return;var a=b.dataset.a,id=b.dataset.id,p=id&&byId(id);
+  if(a==='x')return close();if(a==='new')return newForm(panel);if(a==='switch')return who(true);
+  if(a==='ren'&&p){var hd=b.parentNode;hd.innerHTML=av(p)+'<input class="fr-in" maxlength="20" value="'+esc(p.name)+'" aria-label="New name"><button class="fr-btn go" data-a="ren2" data-id="'+esc(p.id)+'">Save</button><button class="fr-btn" data-a="back">Cancel</button>';
+   var inp=hd.querySelector('input');inp.focus();inp.select();inp.onkeydown=function(ev){if(ev.key==='Enter')hd.querySelector('[data-a=ren2]').click()};return}
+  if(a==='ren2'&&p){rename(id,b.parentNode.querySelector('input').value);if(CUR&&CUR.id===id)CUR=byId(id);chip();return panel()}
+  if(a==='back')return panel();
+  if(a==='reset'||a==='all'||a==='del'){if(!p)return;
+   if(!b.classList.contains('armed')){ov.querySelectorAll('.armed').forEach(function(x){x.classList.remove('armed');x.textContent=x.dataset.t});
+    b.dataset.t=b.textContent;b.classList.add('armed');
+    b.textContent=a==='del'?'Tap again to delete '+p.name+' and all their progress':a==='all'?'Tap again to reset every game for '+p.name:'Tap again to reset';return}
+   if(a==='del')remove(id);else if(a==='all')GAMES.forEach(function(g){wipe(p,g.id)});else wipe(p,b.dataset.g);
+   if(CUR&&CUR.id===id&&(a==='del'||a==='all'||b.dataset.g===opts.game))dirty=true;
+   if(a==='del'&&CUR&&CUR.id===id){CUR=null;chip()}
+   panel()}};
+ afterClose=function(){if(dirty&&opts.reload)location.reload()}}
+
+/* ---------- reader chip ---------- */
+var chipEl=null;
+function chip(){if(!chipEl)return;chipEl.innerHTML=CUR?av(CUR)+'<span>'+esc(CUR.name)+'</span>':'<span>Who is playing?</span>';chipEl.setAttribute('aria-label',CUR?CUR.name+'. Switch player':'Pick a player')}
+
+window.FR={GAMES:GAMES,
+ cur:function(){return CUR},
+ legacy:function(){return !CUR||!!CUR.legacy},
+ key:function(g){return keyFor(CUR,g)},
+ doc:function(g){var x=game(g);return CUR&&!CUR.legacy?x.doc+'-'+CUR.id:x.doc},
+ // cloud copy saved before this reader's last reset: ignore it and overwrite it
+ stale:function(g,d){return !!CUR&&(+(d&&d.rs)||0)<(RS0[g]||0)},
+ // what to send to the cloud: the game's data plus the reset stamp it was loaded with
+ stamp:function(g,o){var c=JSON.parse(JSON.stringify(o));if(CUR&&RS0[g])c.rs=RS0[g];return c},
+ who:function(){who(true)},parent:panel,
+ // make a button open the grown-ups panel when held
+ hold:function(b){hold(b,panel)},
+ // o: {game, reload, chip (element to fill), onPick, ask ('always'|'session'|false)}
+ init:function(o){opts=o||{};var go=function(){mount();
+   if(opts.chip){chipEl=opts.chip;chipEl.classList.add('fr-chip');chipEl.onclick=function(){who(!!CUR)};chip()}
+   var asked=false;try{asked=!!sessionStorage.getItem(LS+'asked')}catch(e){}
+   if(!CUR||(opts.ask==='session'&&!asked&&list().length>1))who(!!CUR)};
+  if(document.body)go();else document.addEventListener('DOMContentLoaded',go)}
+};
+})();
+/*FR-PROFILES end*/</script>
 <script src="sounds.js" onerror="var s=document.createElement('script');s.src='../sounds.js';document.head.appendChild(s)"></script>
 <script>
 {
@@ -286,7 +487,7 @@ const SYN=[['hat','cap'],['cup','mug'],['dog','pup'],['mat','rug'],['pot','pan']
 const syn=(a,b)=>SYN.some(([x,y])=>(x===a&&y===b)||(x===b&&y===a));
 const VCOL={a:'#ff5d5d',e:'#ffb703',i:'#9b5de5',o:'#f15bb5',u:'#3a86ff'};
 const SND={a:'aah',b:'buh',c:'kuh',d:'duh',e:'eh',f:'fff',g:'guh',h:'huh',i:'ih',k:'kuh',l:'lll',m:'mmm',n:'nnn',o:'aw',p:'puh',r:'rrr',s:'sss',t:'tuh',u:'uh',x:'ks'};
-const KEY='frogPondGarden.v1';
+const KEY=FR.key('pond');
 const $=id=>document.getElementById(id);
 const sc=$('scene'),cardsEl=$('cards'),row=$('row'),nextB=$('next'),hearB=$('hear');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -306,9 +507,9 @@ function clean(o){const out={words:{},fast:!!(o&&o.fast),cele:Array.isArray(o&&o
 function loadLocal(){try{const s=localStorage.getItem(KEY);if(s)G=clean(JSON.parse(s))}catch(e){}}
 let ref=null,saving=false,pend=false,tmr=0;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}clearTimeout(tmr);tmr=setTimeout(push,1200)}
-async function push(){if(!ref)return;if(saving){pend=true;return}saving=true;try{await ref.set(JSON.parse(JSON.stringify(G)))}catch(e){}saving=false;if(pend){pend=false;push()}}
+async function push(){if(!ref)return;if(saving){pend=true;return}saving=true;try{await ref.set(FR.stamp('pond',G))}catch(e){}saving=false;if(pend){pend=false;push()}}
 function merge(r){const o=clean(r);let changed=false;for(const k in o.words){const a=G.words[k],b=o.words[k];if(!a||b.stage>a.stage||(b.stage===a.stage&&b.t>a.t)){G.words[k]=b}}for(const k in G.words){const b=o.words[k];if(!b||G.words[k].stage>b.stage)changed=true}o.cele.forEach(v=>{if(!G.cele.includes(v))G.cele.push(v)});return changed}
-async function cloud(){try{if(!window.claude||!window.claude.use)return;const db=await window.claude.use('db');const u=await window.claude.use('user');if(!db||!u)return;const id=await u.id();if(!id)return;const r=db.collection('data/users/'+id).doc('garden');const snap=await Promise.race([r.get(),new Promise((_,j)=>setTimeout(()=>j('t'),10000))]);ref=r;let changed=true;if(snap.exists)changed=merge(snap.data());try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}renderGarden();renderHead();if(changed)push();$('saveNote').textContent='Garden saved to your Claude account, so it follows you to other devices.'}catch(e){}}
+async function cloud(){try{if(!window.claude||!window.claude.use)return;const db=await window.claude.use('db');const u=await window.claude.use('user');if(!db||!u)return;const id=await u.id();if(!id)return;const r=db.collection('data/users/'+id).doc(FR.doc('pond'));const snap=await Promise.race([r.get(),new Promise((_,j)=>setTimeout(()=>j('t'),10000))]);ref=r;let changed=true;if(snap.exists&&!FR.stale('pond',snap.data()))changed=merge(snap.data());try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}renderGarden();renderHead();if(changed)push();$('saveNote').textContent='Garden saved to your Claude account, so it follows you to other devices.'}catch(e){}}
 
 // ---- voice ----
 // Same voice and settings as Memory Garden, Simple Math and the other games: an American English browser voice
@@ -324,18 +525,18 @@ function utter(text,rate,useLocal){if(!VOICE)pickVoice();const u=new SpeechSynth
 const LIVE_UTT=new Set();let speakSeq=0,lastStop=0;
 // Speak one phrase, replacing any phrase being said. Resolves only when it has been spoken (or replaced, or given up on),
 // so the recorded sounds that follow never overlap it.
-function say(text,rate){if(!text||!('speechSynthesis' in window))return Promise.resolve();
+function say(text,rate){if(!text)return Promise.resolve();if(useTts()){++speakSeq;return ttsSay(text,rate)}if(!('speechSynthesis' in window))return Promise.resolve();
  return new Promise(res=>{const my=++speakSeq;let done=false,tm=null,tries=0;
   const fin=()=>{if(!done){done=true;clearTimeout(tm);res()}};
   const attempt=useLocal=>{if(done)return;if(my!==speakSeq)return fin();tries++;let started=false;const u=utter(text,rate,useLocal);LIVE_UTT.add(u);
-   const retry=()=>{if(done||started)return;if(my!==speakSeq||tries>=3){fin();return}if(!useLocal&&u.voice&&!u.voice.localService)VOICE_FAILED=true;u._dropped=true;lastStop=Date.now();try{speechSynthesis.cancel()}catch(e){}clearTimeout(tm);tm=setTimeout(()=>attempt(true),200)};
-   u.onstart=()=>{started=true;clearTimeout(tm);tm=setTimeout(fin,3000+text.length*160/(rate||.95))};
+   const retry=()=>{if(done||started)return;if(my!==speakSeq){fin();return}if(tries>=3){webFailed();if(PHONE.webDead){ttsSay(text,rate).then(fin);return}fin();return}if(!useLocal&&u.voice&&!u.voice.localService)VOICE_FAILED=true;u._dropped=true;lastStop=Date.now();try{speechSynthesis.cancel()}catch(e){}clearTimeout(tm);tm=setTimeout(()=>attempt(true),200)};
+   u.onstart=()=>{started=true;PHONE.webWorks=true;clearTimeout(tm);tm=setTimeout(fin,3000+text.length*160/(rate||.95))};
    u.onend=()=>{LIVE_UTT.delete(u);if(u._dropped)return;if(started)fin();else retry()};
    u.onerror=e=>{LIVE_UTT.delete(u);if(u._dropped)return;const why=e&&e.error;if(why==='interrupted'||why==='canceled'||my!==speakSeq||started)return fin();retry()};
    try{speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){LIVE_UTT.delete(u);return fin()}
    clearTimeout(tm);tm=setTimeout(retry,2000)};
   try{if(speechSynthesis.speaking||speechSynthesis.pending){lastStop=Date.now();speechSynthesis.cancel()}const gap=150-(Date.now()-lastStop);if(gap>0)setTimeout(()=>attempt(false),gap);else attempt(false)}catch(e){fin()}})}
-function hush(){try{stopBufs()}catch(e){}speakSeq++;lastStop=Date.now();try{speechSynthesis.cancel()}catch(e){}}
+function hush(){try{stopBufs()}catch(e){}try{ttsStop()}catch(e){}speakSeq++;lastStop=Date.now();try{speechSynthesis.cancel()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')try{speechSynthesis.resume()}catch(e){}});
 
 // ---- recorded speech sounds (from Memory Garden, in sounds.js) ----
@@ -344,7 +545,27 @@ const rec=k=>(window.FP_SOUNDS||{})[k],MAP={c:['k'],x:['k','s']};
 const phon=w=>[...w].map(c=>MAP[c]||[c]);
 const hasRec=w=>phon(w).every(a=>a.every(k=>rec(k)));
 let AC=null;const BUF={};
-function ac(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}return AC}
+function ac(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume()}catch(e){}return AC}
+// ---- sound on phones (iPhone, iPad, Android) ----
+// Phones only let a page make sound from inside a tap. So inside each tap: let sound play even when an iPhone's
+// ring/silent switch is on silent (as a video does), wake the sound engine if the phone paused it, and start the
+// speech voice once. Where the browser has no working speech voice (some in-app browsers), the Claude voice reads instead.
+const PHONE=window.FR_PHONE={tapped:false,webWorks:false,webDead:false,primed:false,el:null,tts:null,get sound(){try{return typeof AC!=='undefined'&&AC?AC.state:'none'}catch(e){return 'none'}}};
+(async()=>{try{if(window.claude&&window.claude.use)PHONE.tts=await window.claude.use('tts')}catch(e){}})();
+function phoneWake(){PHONE.tapped=true;
+ try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}
+ const iOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ if(iOS&&!navigator.audioSession&&!PHONE.el){try{const el=PHONE.el=document.createElement('audio');el.setAttribute('x-webkit-airplay','deny');el.loop=true;el.src='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';const p=el.play();if(p&&p.catch)p.catch(()=>{PHONE.el=null})}catch(e){PHONE.el=null}}
+ try{const c=typeof ac==='function'?ac():null;if(c){if(c.state!=='running')c.resume();const b=c.createBuffer(1,1,22050),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(0)}}catch(e){}
+ if(!PHONE.primed&&'speechSynthesis' in window){PHONE.primed=true;try{if(!speechSynthesis.speaking&&!speechSynthesis.pending){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}}}
+['touchend','pointerup','click','keydown'].forEach(t=>document.addEventListener(t,phoneWake,{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')try{if(typeof AC!=='undefined'&&AC&&AC.state!=='running')AC.resume()}catch(e){}});
+// browser speech that never starts, after a tap, means this device has no working voice: use the Claude voice from then on
+function webFailed(){if(PHONE.tapped&&!PHONE.webWorks&&PHONE.tts)PHONE.webDead=true}
+const useTts=()=>!!PHONE.tts&&(!('speechSynthesis' in window)||PHONE.webDead);
+function ttsSay(t,rate){if(!PHONE.tts||!t)return Promise.resolve();return Promise.race([PHONE.tts.speak(t,{rate:Math.min(1.5,Math.max(.7,rate||.95)),language:'en'}).catch(()=>{}),new Promise(r=>setTimeout(r,4000+t.length*150))])}
+function ttsStop(){try{if(PHONE.tts)PHONE.tts.stop()}catch(e){}}
+
 async function buf(k){if(BUF[k])return BUF[k];const b=atob(rec(k).split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);BUF[k]=await new Promise((r,j)=>ac().decodeAudioData(u.buffer,r,j));return BUF[k]}
 const LIVE_SRC=new Set();
 function playBuf(b,when){const n=AC.createBufferSource();n.buffer=b;n.connect(AC.destination);n.onended=()=>LIVE_SRC.delete(n);LIVE_SRC.add(n);n.start(when||0);return n}
@@ -460,14 +681,16 @@ function render(){
  sc.setAttribute('class','wish '+P.mode);['fb','fr','bug','boxg','vis','notes','hearts','dirt','propg'].forEach(id=>$(id).setAttribute('class',''));$('yay').innerHTML='';
  $('wishU').setAttribute('href','#s-'+(P.mode==='pic'?P.t:'hat'));
  const k=P.t.length;$('dots').innerHTML=[...Array(k)].map((_,i)=>`<circle cx="${122+(i-(k-1)/2)*26}" cy="52" r="10"/>`).join('');
- hearB.classList.toggle('on',P.mode==='snd'&&!P.done);
+ hearB.classList.toggle('on',!P.done);
  nextB.classList.toggle('on',P.done);
  cardsEl.style.setProperty('--n',P.words.length);
  cardsEl.innerHTML=P.words.map(w=>`<div class="card"><button class="word" data-w="${w}" aria-label="${w}">${[...w].map(c=>`<span>${c}</span>`).join('')}</button></div>`).join('')}
 // Show what Frog wants: a picture, or the word's sounds in Matt's voice with a dot lighting for each sound.
+let picTold=false;
 async function present(again){
  if(P.done||!started)return;play($('wish'),'a-wig');
- if(P.mode!=='snd')return;
+ // picture pages: say what to do the first time (and on the speaker), never the word itself
+ if(P.mode!=='snd'){if(!picTold||again){picTold=true;const my=++seq;hush();await say('What does Frog want? Tap the word.');if(my!==seq)return}return}
  const my=++seq;hush();
  if(!listenedIntro&&!again){listenedIntro=true;await say('Listen! What word does Frog want?');await wait(250);if(my!==seq)return}
  await sounds(P.t,[...$('dots').children],350)}
@@ -484,7 +707,7 @@ cardsEl.addEventListener('click',async e=>{
   const kind=record(w,first);if(kind){fly(b,w,kind);P.grew.push(w)}
   P.res.push(first?'gold':'ok');renderPads($('pads'),false);
   await blend(w,els);
-  if(P.done&&P.t===w){if(P.res.length>=ROUND)await endRound();else nextB.classList.add('on');celebrate()}
+  if(P.done&&P.t===w){if(P.res.length>=ROUND)await endRound();else nextB.classList.add('on');if(!celebrate()&&!arrowTold&&nextB.classList.contains('on')){arrowTold=true;say('Tap the arrow for the next word.')}}
  }else{
   P.miss++;b.classList.add('nope');setTimeout(()=>b.classList.remove('nope'),500);play(fr,'a-no');
   const d=[0,1,2].filter(i=>w[i]!==P.t[i]);d.forEach(i=>els[i].classList.add('diff'));
@@ -503,13 +726,14 @@ async function endRound(){
  await say(n>=6?'Wow! Super reading!':n>=3?'Great reading!':'Good job! Keep going!')}
 $('again').addEventListener('click',()=>{ac();$('endOv').classList.remove('on');P.res=[];P.grew=[];newPage()});
 // A vowel family is done when every word in it has sprouted.
+let arrowTold=false;
 function celebrate(){
- const done=FAM.filter(([v,ws])=>ws.every(w=>st(w)>=2)&&!G.cele.includes(v));if(!done.length)return;
+ const done=FAM.filter(([v,ws])=>ws.every(w=>st(w)>=2)&&!G.cele.includes(v));if(!done.length)return false;
  const [v]=done[0];G.cele.push(v);save();
  const c=$('cele');$('celeV').textContent=v;$('celeV').style.color=VCOL[v];c.classList.add('on');renderFriends();
  const f=FRIEND[v];if(f){$('visU').setAttribute('href','#s-'+f[0]);sc.classList.add('vis');play($('vis'),'a-peek')}
  const my=++seq;say('You did it! A new friend moved into the pond. New words are coming!');
- setTimeout(()=>c.classList.remove('on'),4200)}
+ setTimeout(()=>c.classList.remove('on'),4200);return true}
 
 // ---- grown-ups ----
 function renderProg(){
@@ -519,23 +743,28 @@ function renderProg(){
 const sheet=$('sheet'),fast=$('fast'),reset=$('reset');let armed=false;
 $('gear').onclick=()=>{renderProg();fast.checked=G.fast;armed=false;reset.textContent='Start a new garden';sheet.classList.add('on');$('close').focus()};
 $('close').onclick=()=>sheet.classList.remove('on');
+FR.hold($('frParent'));
 sheet.onclick=e=>{if(e.target===sheet)sheet.classList.remove('on')};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')sheet.classList.remove('on')});
 fast.onchange=()=>{G.fast=fast.checked;save()};
 reset.onclick=()=>{if(!armed){armed=true;reset.textContent='Tap again to clear every word';return}G={words:{},fast:G.fast,cele:[]};save();renderGarden();P.n=0;P.recent=[];P.res=[];P.grew=[];newPage();sheet.classList.remove('on')};
 
 // ---- boot ----
+// house button: back to the game picker (locally). As a claude.ai artifact the picker opened this game in a new tab, so there is nothing to go back to.
+{const h=document.getElementById('homeB');if(h){if(/claude/i.test(location.hostname)||window.claude)h.remove();else h.addEventListener('click',()=>{try{speechSynthesis.cancel()}catch(e){}})}}
+FR.init({game:'pond',reload:true,chip:$('frChip')});
 let started=false;
 $('go').addEventListener('click',()=>{ac();started=true;$('startOv').classList.remove('on');present()});
 function start(data){
  loadLocal();
+ if(data&&data.rd!==FR.key('pond'))data=null;
  if(data&&data.G)G=clean(data.G);
  renderGarden();
  const p=data&&data.P;
  if(p&&p.t in WORDS&&Array.isArray(p.words)&&p.words.includes(p.t)&&p.words.every(w=>BANK.includes(w))){P=Object.assign({n:0,recent:[],miss:0,done:false,mode:'pic',res:[],grew:[]},p);render();$('startOv').classList.remove('on')}
  else{newPage()}
  setTimeout(cloud,0)}
-try{window.claude&&window.claude.hot&&window.claude.hot.snapshot&&window.claude.hot.snapshot(()=>({G,P}))}catch(e){}
+try{window.claude&&window.claude.hot&&window.claude.hot.snapshot&&window.claude.hot.snapshot(()=>({G,P,rd:FR.key('pond')}))}catch(e){}
 const H=window.claude&&window.claude.hot;
 if(H&&H.ready)H.ready(start);else start(H&&H.data||{});
 }

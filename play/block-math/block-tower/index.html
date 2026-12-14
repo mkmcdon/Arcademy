@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Block Tower Town</title>
-<link rel="stylesheet" href="../fonts/fonts.css">
 <meta name="claude:search" content="A touch-friendly math game for young children learning addition and subtraction facts, following the Math-U-See Alpha fact order from zeros through extras. Kids drag or tap colored unit blocks into a dashed slot so the towers match, climbing a tower map of levels, and every right answer adds a building to their growing city. Addition and subtraction have separate levels, with stormy mixed reviews.">
+<link rel="stylesheet" href="../fonts/fonts.css">
 <style>
 /* VOICE: cheerful, chunky, wordless; a toy box more than a worksheet
    IDEA: a block-building construction site where every fact is a tower to finish, and the level map is a tower to climb
@@ -62,6 +62,8 @@ main{flex:1;display:flex;flex-direction:column;min-height:0;position:relative}
 .lv.add .sym{background:#43a047}.lv.sub .sym{background:#1f6fd6}.lv.mix .sym{background:#6f7d96}
 .lv .sym.sm{width:auto;min-width:44px;padding:3px 8px 0;border-radius:22px;font-size:21px}
 .lv .sym svg{width:38px;height:38px}
+.lv.here{box-shadow:0 0 0 4px #ffc31f;animation:nudge 1.4s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateY(-4px)}}
 .lv.lock{opacity:.4}
 .lv.lock .sym{background:#9aa3b5}
 .stars{display:flex;gap:1px;height:16px}
@@ -95,7 +97,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0;position:relative}
 .col{position:relative;display:flex;flex-direction:column-reverse;align-items:center}
 .sep{width:4px;height:calc(var(--u)*10);margin:0 calc(var(--u)*.3);border-radius:2px;background:rgba(255,255,255,.55)}
 #tray{display:flex;align-items:flex-end;gap:calc(var(--u)*.3)}
-.tb{padding:6px 2px 0;touch-action:none;cursor:grab}
+.tb{padding:6px 4px 0;touch-action:none;cursor:grab;align-self:stretch;display:flex;flex-direction:column;justify-content:flex-end}
 .tb.used{pointer-events:none}
 .tb.hint .blk{animation:hint 1s ease-in-out infinite}
 .slot{width:var(--w);height:calc(var(--n)*var(--u));border-radius:6px;border:3px dashed var(--ink);opacity:.7;display:grid;place-items:center;font-weight:800;font-size:max(16px,calc(var(--u)*.8));animation:breathe 1.6s ease-in-out infinite;background:rgba(255,255,255,.25)}
@@ -151,7 +153,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0;position:relative}
  </section>
  <section id="game" hidden>
   <div class="bar">
-   <button class="ib" id="homeBtn" aria-label="Back to the tower"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 3l9 8.5V21h-6.5v-6h-5v6H3z"/></svg></button>
+   <button class="ib" id="homeBtn" aria-label="Back to the tower"><svg viewBox="0 0 24 24"><path d="M15.4 4.6 8 12l7.4 7.4-2.1 2.1L3.8 12l9.5-9.5z"/></svg></button>
    <div id="dots"></div>
    <button class="ib snd" aria-label="Sound"></button>
   </div>
@@ -168,7 +170,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0;position:relative}
  <div class="bigstars" id="bigstars"></div>
  <p class="sunny" id="doneS"></p>
  <div class="row">
-  <button class="ib" id="mapBtn" aria-label="Back to the tower"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 3l9 8.5V21h-6.5v-6h-5v6H3z"/></svg></button>
+  <button class="ib" id="mapBtn" aria-label="Back to the tower"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></button>
   <button class="ib" id="againBtn" aria-label="Play again"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 8 8h-2.5A5.5 5.5 0 1 1 12 6.5V10l5-4.5L12 1z"/></svg></button>
   <button class="ib go" id="nextBtn" aria-label="Next level"><svg viewBox="0 0 24 24"><path d="M4 10.5h11.5L10.5 5.5 12.6 3.4 21.2 12l-8.6 8.6-2.1-2.1 5-5H4z"/></svg></button>
  </div>
@@ -247,14 +249,14 @@ function renderMap(){
   const lv=MG.LEVELS.filter(l=>l.fam===fi),bk=F.block;
   const ic=bk===0?'<span class="zr">0</span>':'<div class="blk" style="--n:'+bk+';--c:'+COL[bk]+'"></div>';
   const btn=k=>{const L=lv.find(l=>l.kind===k);if(!L)return '<span></span>';const o=MG.isUnlocked(L.id),lab=String(L.label).replace('-','\u2212'),sym=k==='rev'?STORM:esc(lab);
-   return '<button class="lv '+k+(o?'':' lock')+'" data-id="'+L.id+'" aria-label="'+esc(L.name)+(o?'':' (locked)')+'"><span class="sym'+(k!=='rev'&&lab.length>2?' sm':'')+'">'+(o?sym:LOCK)+'</span><span class="stars">'+starHTML(MG.levelStars(L.id))+'</span></button>'};
+   return '<button class="lv '+k+(o?'':' lock')+(nu&&nu.id===L.id?' here':'')+'" data-id="'+L.id+'" aria-label="'+esc(L.name)+(o?'':' (locked)')+'"><span class="sym'+(k!=='rev'&&lab.length>2?' sm':'')+'">'+(o?sym:LOCK)+'</span><span class="stars">'+starHTML(MG.levelStars(L.id))+'</span></button>'};
   h+='<div class="floor'+(nu&&nu.fam===fi?' cur':'')+'"><div class="fam"><span class="ic">'+ic+'</span><span class="fl">'+esc(F.name)+'</span></div>'+['add','sub','rev'].map(btn).join('')+'</div>'});
  $('#map').innerHTML=h+'<div class="roof">Climb the tower: plus, then minus, then the storm</div>';
  $('#lab').checked=PR.labels;document.body.classList.toggle('nolabels',!PR.labels);
  const cur=$('.floor.cur');if(cur)cur.scrollIntoView({block:'center'})}
 function showHome(){S.L=null;S.fact=null;S.maxH=10;document.body.classList.remove('storm');$('#game').hidden=true;$('#done').hidden=true;$('#home').hidden=false;renderMap();try{speechSynthesis.cancel()}catch(e){}}
 $('#map').addEventListener('click',e=>{const b=e.target.closest('.lv');if(!b)return;ac();
- if(b.classList.contains('lock')){SFX.no();b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');return}
+ if(b.classList.contains('lock')){SFX.no();speak('Not yet! Finish the one before it first.');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');return}
  startLevel(b.dataset.id)});
 
 /* ---------- game ---------- */

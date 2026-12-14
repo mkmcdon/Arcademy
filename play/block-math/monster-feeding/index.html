@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Block Monster Feast</title>
-<link rel="stylesheet" href="../fonts/fonts.css">
 <meta name="claude:search" content="A touch-friendly math game for young children where hungry cartoon monsters ask for blocks. Kids solve addition and subtraction facts by tapping the colored unit blocks that match, working from zero facts up to nines, with monster party reviews that mix them. Bright illustrated monsters to collect, a staircase tray of colored counting blocks, and spoken prompts.">
+<link rel="stylesheet" href="../fonts/fonts.css">
 <style>
 /* VOICE: playful, warm, wordless where possible; a toy, not a worksheet.
    IDEA: a monster's kitchen counter: the plate holds the problem, the block staircase is the pantry.
@@ -26,6 +26,9 @@ button:focus-visible{outline:4px solid var(--accent);outline-offset:3px;border-r
 /* home */
 #home{flex-direction:column;align-items:center;overflow-y:auto;padding:20px 14px calc(40px + var(--hub));-webkit-overflow-scrolling:touch}
 #home h1{font-size:clamp(36px,8vw,56px);line-height:1;margin:6px 0 4px;font-weight:800;color:#fff;text-shadow:0 4px 0 #3b7fc4,0 8px 18px rgba(0,0,0,.2);text-align:center}
+#hubBtn{position:absolute;left:12px;top:12px;z-index:2}
+body.hubbed #home{padding-top:66px}
+#hubBtn[hidden]{display:none}
 #home .sub{margin:0 0 12px;font-weight:600;color:#245;opacity:.8;text-align:center}
 .who{font-weight:700;background:rgba(255,255,255,.75);border-radius:999px;padding:2px 16px;margin-bottom:14px;font-size:17px}
 .path{display:flex;flex-direction:column;gap:12px;width:min(100%,560px)}
@@ -38,7 +41,7 @@ button:focus-visible{outline:4px solid var(--accent);outline-offset:3px;border-r
 .lv .op{font-size:40px;font-weight:800;line-height:.9}
 .lv .st{font-size:15px;letter-spacing:1px;color:#fff6b0;min-height:18px}
 .lv.add{background:#3fae49}.lv.sub{background:#ff6b5b}
-.lv.lock{background:#c9d3df;box-shadow:none;pointer-events:none}
+.lv.lock{background:#c9d3df;box-shadow:none}
 .lv.lock .op{opacity:.6}
 .lv.here{animation:pulse 1.4s infinite}
 .party{display:flex;align-items:center;gap:12px;background:linear-gradient(120deg,#b694ff,#ff9ccc);border-radius:24px;padding:8px 14px 8px 6px;color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.12);text-align:left;transition:transform .12s}
@@ -47,7 +50,8 @@ button:focus-visible{outline:4px solid var(--accent);outline-offset:3px;border-r
 .party b{font-size:22px;display:block;line-height:1.05}
 .party small{font-weight:600;opacity:.9;font-size:14px}
 .party .st{margin-left:auto;font-size:22px;color:#fff6b0;letter-spacing:2px;white-space:nowrap}
-.party.lock{background:#c9d3df;pointer-events:none}
+.party.lock{background:#c9d3df}
+.shake{animation:shake .4s}
 .party.here{outline:4px solid #fff;outline-offset:-4px}
 @media (max-width:420px){.fam{grid-template-columns:72px minmax(0,1fr) 70px 70px;gap:8px}.fam svg,.party svg{width:72px}.fam b{font-size:18px}.lv{height:68px}}
 /* play */
@@ -73,7 +77,7 @@ button:focus-visible{outline:4px solid var(--accent);outline-offset:3px;border-r
 .ask{width:calc(var(--pu)*.9);height:calc(var(--pu)*.9);border-radius:50%;background:var(--accent);color:#fff;font-weight:800;display:grid;place-items:center;font-size:calc(var(--pu)*.6);animation:pulse 1.2s infinite;flex:none;margin-left:2px}
 @keyframes pulse{50%{transform:scale(1.12)}}
 .pantry{display:flex;justify-content:center;align-items:flex-end;gap:calc(var(--u)*.22);padding:12px 8px calc(14px + var(--hub));background:rgba(255,255,255,.45)}
-.pb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:0}
+.pb{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;padding:0 2px;align-self:stretch}
 .pb span{font-weight:800;font-size:calc(var(--u)*.55);line-height:1}
 .zero{width:var(--u);height:var(--u);border:3px dashed rgba(43,33,64,.45);border-radius:6px;background:rgba(255,255,255,.6)}
 /* blocks */
@@ -127,6 +131,7 @@ button:focus-visible{outline:4px solid var(--accent);outline-offset:3px;border-r
 <body>
 <section id="loading" class="screen on">Getting the monsters…</section>
 <section id="home" class="screen">
+  <button class="ib" id="hubBtn" aria-label="All games" hidden><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" stroke="#2b2140" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <h1>Block Monster Feast</h1>
   <p class="sub">Feed the hungry monsters the right blocks!</p>
   <div class="who" id="who" hidden></div>
@@ -153,7 +158,7 @@ button:focus-visible{outline:4px solid var(--accent);outline-offset:3px;border-r
     <div class="stars" id="doneStars"></div>
     <div class="new" id="doneNew"></div>
     <div class="btns">
-      <button class="ib" id="dHome" aria-label="Back to levels"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16" stroke="#2b2140" stroke-width="3" stroke-linecap="round"/></svg></button>
+      <button class="ib" id="dHome" aria-label="Back to levels"><svg viewBox="0 0 24 24" fill="#2b2140"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></button>
       <button class="ib" id="dAgain" aria-label="Play again"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2" stroke="#2b2140" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M3 3v6h6z" fill="#2b2140"/></svg></button>
       <button class="ib go" id="dNext" aria-label="Next level"><svg viewBox="0 0 24 24"><path d="M7 4l12 8-12 8z" fill="#fff"/></svg></button>
     </div>
@@ -279,7 +284,10 @@ function renderHome(){
  $('path').innerHTML=h;
  const cur=$('path').querySelector('.here');if(cur)setTimeout(()=>cur.scrollIntoView({block:'center'}),50);
 }
-$('path').addEventListener('click',e=>{const c=e.target.closest('[data-id]');if(!c)return;sfx.tap();start(c.dataset.id)});
+$('path').addEventListener('click',e=>{const c=e.target.closest('[data-id]');if(!c)return;
+ if(c.classList.contains('lock')){c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');say('Not yet! Finish the one before it first.');return}
+ sfx.tap();start(c.dataset.id)});
+$('hubBtn').onclick=()=>MG.home();
 /* ---------- game ---------- */
 let hopT,L,queue,qi,cur,busy,misses,monKey,placed,shownAt,tried;
 function start(id){L=MG.level(id);queue=MG.pickRound(id,roundSize(L));qi=0;misses=0;MG.beginLevel(id);
@@ -369,7 +377,7 @@ $('dAgain').onclick=()=>{clearInterval(hopT);start(L.id)};
 $('dNext').onclick=()=>{clearInterval(hopT);start(LEVELS[L.index+1].id)};
 if(!MG){$('loading').textContent='Open this game from the Block Math hub.'}
 else MG.ready('monster').then(c=>{ctx=c;gstate=Object.assign({fed:0},c.gameState||{});
- if(c.embedded)document.body.classList.add('hubbed');size();renderHome();show('home')});
+ if(c.embedded){document.body.classList.add('hubbed');$('hubBtn').hidden=false}size();renderHome();show('home')});
 }
 </script>
 </body>
