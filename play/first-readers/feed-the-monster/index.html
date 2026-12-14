@@ -123,14 +123,24 @@ h1{overflow:hidden;text-overflow:ellipsis}
 @media (max-width:400px){.fd{display:none}}
 @media (max-width:480px){h1{font-size:20px}header{gap:6px;padding:8px 10px 4px}.pill{padding:3px 8px 5px;gap:3px}}
 @media (min-width:640px){.over{justify-content:flex-end}}
+.homeB{flex:none;width:44px;height:44px;border-radius:50%;border:3px solid var(--ink);background:var(--card);color:var(--ink);display:grid;place-items:center;padding:0;text-decoration:none}.homeB svg{width:24px;height:24px}.homeB:active{translate:0 3px}
+@media (max-width:400px){h1{display:none}.homeB,.gear{width:40px;height:40px}}
+/* phones turned sideways: the meadow on the left, the cookies in a column on the blanket at the right */
+@media (orientation:landscape) and (max-height:500px){
+ #app{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}
+ header{grid-column:1/-1;padding:4px 12px}
+ .blanket{grid-column:2;grid-row:2;flex-direction:column;border-top:0;border-left:5px solid #b51f30;min-height:0;padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px));gap:8px}
+ .ck{width:clamp(64px,24vh,96px);font-size:clamp(22px,8vh,34px)}.ck.l4{font-size:clamp(18px,6.5vh,28px)}}
 </style>
 </head>
 <body>
 <div id="app">
  <header>
+  <a class="homeB" id="homeB" href="../index.html" aria-label="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5L12 4l8.5 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10.5V20h4.5v-5.5h3V20H18v-9.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/></svg></a>
   <h1 id="title">Feed Munch</h1>
   <div class="pill grow" id="grow" role="img" aria-label="How big the monster is"></div>
   <button class="gear" id="jar" aria-label="Cookie jar and monster family"><svg viewBox="0 0 30 30"><rect x="9" y="2.5" width="12" height="5" rx="2" fill="#e63946" stroke="#3a2414" stroke-width="2"/><path d="M7 8h16q3 2 3 7v8q0 5-5 5h-12q-5 0-5-5v-8q0-5 3-7z" fill="#dff3ff" stroke="#3a2414" stroke-width="2"/><circle cx="12" cy="21" r="4" fill="#e0a458" stroke="#8d5524"/><circle cx="19" cy="20" r="4" fill="#ffd23f" stroke="#8d5524"/><circle cx="15" cy="14" r="4" fill="#e0a458" stroke="#8d5524"/></svg></button>
+  <button type="button" id="frChip"></button>
   <button class="gear" id="gear" aria-label="Grown-up settings"><svg viewBox="0 0 24 24" fill="none" stroke="#3a2414" stroke-width="2.2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
  </header>
  <div class="scene" id="scene">
@@ -251,7 +261,7 @@ h1{overflow:hidden;text-overflow:ellipsis}
   <p><b>Jump to a monster</b> (each one teaches a different set of words)</p>
   <div class="jump" id="jump"></div>
   <p id="saveNote">Progress is saved in this browser.</p>
-  <div class="row"><button class="btn" id="reset">Start over</button><button class="btn" id="close">Done</button></div>
+  <div class="row"><button class="btn" id="reset">Start over</button><button class="btn" id="close">Done</button><button class="btn fr-hold" id="frParent"><span>⚙︎ Hold to manage players</span></button></div>
  </div>
 </div>
 
@@ -266,6 +276,193 @@ h1{overflow:hidden;text-overflow:ellipsis}
  </div>
 </div>
 
+<script>/*FR-PROFILES start: copied from profiles.js by tools/sync-profiles.py, edit that file*/
+/* First Readers: players (profiles) and the grown-ups panel, shared by the picker and all three games.
+   Modeled on Matt's Memory Garden and Math Games: "Who is playing?", a hold-to-open grown-ups button,
+   "Reset this player's progress" and "Delete player" with a second tap to confirm.
+   (In the code and storage a player is still called a reader.)
+   Source of truth is this file. tools/sync-profiles.py copies it into each page between the
+   FR-PROFILES markers, so every page still works on its own (as a file, on a web host, or as a Claude artifact).
+
+   - Each reader has their own progress in every game. The first reader made on a device keeps any
+     progress saved before readers existed (the old storage keys), later readers get keys ending in "@id".
+   - "Who is playing?" shows when no player is picked. Picking one in a game reloads the game as that player.
+   - The grown-ups panel opens by holding a button for 1.3 s, as in Math Games. There a grown-up can add, rename or
+     delete players and reset any game, or all games, for any player.
+   - A reset leaves a time stamp, so a game played as a Claude artifact doesn't pull the old progress back
+     from the cloud copy: cloud data saved before the reset is ignored and overwritten. */
+(function(){
+'use strict';
+var LS='firstReaders.', ls=window.localStorage, hasLS=true;
+try{ls.setItem(LS+'t','1');ls.removeItem(LS+'t')}catch(e){hasLS=false}
+function get(k){try{return hasLS?ls.getItem(k):null}catch(e){return null}}
+function set(k,v){try{if(hasLS)ls.setItem(k,v)}catch(e){}}
+function del(k){try{if(hasLS)ls.removeItem(k)}catch(e){}}
+function jget(k,d){try{var v=JSON.parse(get(k));return v==null?d:v}catch(e){return d}}
+
+var MONS=['Munch','Gobble','Nibble','Chomp','Gulp','Slurp','Shush','Snap','Stomp'];
+var GAMES=[
+ {id:'pond',name:'Frog Pond',key:'frogPondGarden.v1',doc:'garden',sum:function(d){
+   var w=(d&&d.words)||{},sp=0,bl=0,n=0;for(var k in w){n++;var s=+w[k].stage||0;if(s>=2)sp++;if(s===4)bl++}
+   if(!n)return '';return sp+(sp===1?' word':' words')+' sprouted, '+bl+' in bloom'}},
+ {id:'journey',name:"Frog's Way Home",key:'frogWayHome.v3',doc:'journey3',old:['frogWayHome.v2'],sum:function(d){
+   if(!d)return '';var n=Object.keys(d.done||{}).length,t=Object.keys(d.tr||{}).length;
+   if(!n&&!t&&!(d.souv||[]).length)return '';return n+' of 6 trips done'}},
+ {id:'monster',name:'Feed the Monster',key:'feedMonster.v1',doc:'monster',sum:function(d){
+   if(!d)return '';var who=Math.max(0,Math.min(8,+d.who||0)),g=(d.family||[]).length;
+   if(!who&&!g&&!(+d.stage)&&!(+d.bites))return '';
+   return 'feeding '+MONS[who]+' (monster '+(who+1)+' of 9), '+g+' grown up'}}
+];
+var AV=[['🐸','#b9ef9f'],['🐱','#ffd9a8'],['🐶','#f3d3b5'],['🐷','#ffc9d9'],['🐻','#e3c9a8'],['🐰','#e6e0ff'],['🦊','#ffc59e'],['🐢','#c8f0c0'],['🦁','#ffe39a'],['🐼','#e4e4e4'],['🐙','#ffc4f0'],['🦄','#e9d6ff']];
+
+function list(){var l=jget(LS+'readers',[]);return Array.isArray(l)?l.filter(function(p){return p&&p.id&&p.name}):[]}
+function saveList(l){set(LS+'readers',JSON.stringify(l))}
+function byId(id){var l=list();for(var i=0;i<l.length;i++)if(l[i].id===id)return l[i];return null}
+var CUR=byId(get(LS+'reader'));
+function game(id){for(var i=0;i<GAMES.length;i++)if(GAMES[i].id===id)return GAMES[i];return null}
+function keyFor(p,g){g=game(g);return p&&!p.legacy?g.key+'@'+p.id:g.key}
+function rsKey(p,g){return LS+'reset.'+g+'.'+p.id}
+// reset stamps as they were when the page loaded (a reset made now takes effect after the reload)
+var RS0={};if(CUR)GAMES.forEach(function(g){RS0[g.id]=+get(rsKey(CUR,g.id))||0});
+
+function slug(n){var s=String(n).toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,16)||'reader',id=s,i=2;while(byId(id))id=s+(i++);return id}
+function add(name,av){name=String(name||'').trim().slice(0,20);if(!name)return null;var l=list();
+ var p={id:slug(name),name:name,av:av|0};if(!l.length&&!get(LS+'legacyUsed')){p.legacy=true;set(LS+'legacyUsed','1')}
+ l.push(p);saveList(l);return p}
+function wipe(p,gid){var g=game(gid);del(keyFor(p,gid));if(p.legacy&&g.old)g.old.forEach(del);set(rsKey(p,gid),String(Date.now()))}
+function remove(id){var p=byId(id);if(!p)return;GAMES.forEach(function(g){wipe(p,g.id);del(rsKey(p,g.id))});
+ saveList(list().filter(function(q){return q.id!==id}));if(get(LS+'reader')===id)del(LS+'reader')}
+function rename(id,name){name=String(name||'').trim().slice(0,20);if(!name)return;var l=list();l.forEach(function(p){if(p.id===id)p.name=name});saveList(l)}
+
+/* ---------- look ---------- */
+var css='.fr-ov{position:fixed;inset:0;z-index:9000;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:max(16px,4vh) 14px;background:linear-gradient(#d9f3ff,#9fdcff 45%,#6cc551 85%,#4aa63a);font-family:Andika,"Comic Sans MS",system-ui,sans-serif;color:#173a2a;-webkit-tap-highlight-color:transparent}'+
+'.fr-ov.on{display:flex}.fr-ov.dim{background:rgba(23,58,42,.55)}'+
+'.fr-box{width:min(720px,100%);background:#fffdf6;border:5px solid #173a2a;border-radius:28px;box-shadow:0 9px 0 rgba(23,58,42,.28);padding:clamp(16px,3vw,28px);margin:auto 0}'+
+'.fr-box h2{margin:0 0 6px;font-size:clamp(26px,4vw,36px);line-height:1.1}.fr-box h3{margin:18px 0 8px;font-size:21px}.fr-box p{margin:6px 0;font-size:16px;line-height:1.45}'+
+'.fr-top{display:flex;align-items:center;gap:12px;margin-bottom:10px}.fr-top h2{flex:1;margin:0}'+
+'.fr-ov :where(button,input){font:inherit;color:inherit}.fr-ov button{cursor:pointer;touch-action:manipulation}'+
+'.fr-ov button:focus-visible,.fr-ov input:focus-visible{outline:4px solid #ff7a00;outline-offset:3px}'+
+'.fr-kids{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;margin:18px 0 8px}'+
+'.fr-kid{display:flex;flex-direction:column;align-items:center;gap:6px;width:128px;padding:12px 6px 10px;background:#fff;border:4px solid #173a2a;border-radius:24px;box-shadow:0 6px 0 rgba(23,58,42,.25);font-size:22px;font-weight:700;line-height:1.1;word-break:break-word}'+
+'.fr-kid:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(23,58,42,.25)}.fr-kid.cur{border-color:#ff7a00}'+
+'.fr-av{display:grid;place-items:center;width:74px;height:74px;border-radius:50%;border:3px solid #173a2a;font-size:44px;line-height:1}'+
+'.fr-btn{border:3px solid #173a2a;background:#fff;border-radius:999px;padding:8px 16px;font-weight:700;font-size:16px;min-height:44px}'+
+'.fr-btn.go{background:#57c35a}.fr-btn.warn{background:#ffe1e1;border-color:#9b1d1d;color:#7a1010}.fr-btn.warn.armed{background:#c62828;color:#fff}'+
+'.fr-x{flex:none;width:48px;height:48px;border-radius:50%;border:3px solid #173a2a;background:#fff;font-size:26px;font-weight:700;line-height:1;padding:0}'+
+'.fr-in{border:3px solid #173a2a;border-radius:14px;padding:8px 12px;font-size:20px;width:min(260px,100%);background:#fff}'+
+'.fr-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}'+
+'.fr-pick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.fr-pick button{width:48px;height:48px;border-radius:50%;border:3px solid transparent;font-size:28px;padding:0;line-height:1}.fr-pick button[aria-pressed=true]{border-color:#173a2a}'+
+'.fr-card{border:3px solid #173a2a;border-radius:20px;padding:12px 14px;margin:12px 0;background:#fff}'+
+'.fr-card .fr-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.fr-card .fr-hd b{font-size:22px;flex:1}.fr-card .fr-av{width:48px;height:48px;font-size:28px}'+
+'.fr-g{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 0;border-top:2px dashed #cfe3c4}.fr-g:first-of-type{border-top:0}.fr-g span{flex:1 1 220px}.fr-g i{font-style:normal;color:#47604f}'+
+'.fr-note{font-size:14px!important;color:#47604f}.fr-err{color:#9b1d1d;font-weight:700;min-height:1.4em}'+
+'.fr-chip{display:inline-flex;align-items:center;gap:6px;flex:none;height:44px;padding:0 12px 0 4px;border:3px solid #173a2a;border-radius:999px;background:#fffdf6;font:700 17px/1 Andika,"Comic Sans MS",system-ui,sans-serif;color:#173a2a;cursor:pointer;max-width:42vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+'.fr-chip .fr-av{width:34px;height:34px;font-size:21px;border-width:2px;flex:none}'+
+'@media (max-width:600px){.fr-chip>span:not(.fr-av){display:none}.fr-chip{padding:0 3px;gap:0}}'+
+'.fr-hold{position:relative;overflow:hidden;border:0;border-radius:14px;padding:10px 14px;font-size:14px;color:#24543c;background:rgba(255,253,246,.75);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}'+
+'.fr-hold::before{content:"";position:absolute;inset:0;background:#57c35a;opacity:.45;transform:scaleX(0);transform-origin:left}'+
+'.fr-hold.holding::before{transform:scaleX(1);transition:transform 1.3s linear}.fr-hold span{position:relative}'+
+'.fr-holdfix{position:fixed;right:14px;bottom:12px;z-index:50}'+
+'.fr-spk{flex:none;width:56px;height:56px;border-radius:50%;border:4px solid #173a2a;background:#ffd23f;display:grid;place-items:center;padding:0}';
+function el(h){var d=document.createElement('div');d.innerHTML=h;return d.firstElementChild}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
+function av(p){var a=AV[(p&&p.av)|0]||AV[0];return '<span class="fr-av" style="background:'+a[1]+'" aria-hidden="true">'+a[0]+'</span>'}
+var ov,opts={},afterClose=null;
+function mount(){if(ov)return;var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+ ov=el('<div class="fr-ov" role="dialog" aria-modal="true"></div>');document.body.appendChild(ov);
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&ov.classList.contains('on')&&ov.dataset.closable)close()})}
+function show(html,closable){mount();ov.innerHTML='<div class="fr-box">'+html+'</div>';ov.classList.toggle('dim',!!closable);
+ if(closable)ov.dataset.closable='1';else delete ov.dataset.closable;ov.classList.add('on');
+ var f=ov.querySelector('[autofocus]')||ov.querySelector('button');if(f)setTimeout(function(){f.focus()},30)}
+function close(){if(!ov)return;ov.classList.remove('on');ov.innerHTML='';var a=afterClose;afterClose=null;if(a)a();if(!CUR&&!ov.classList.contains('on'))who(false)}
+function speak(t){try{if(typeof window.say==='function'){window.say(t);return}var s=window.speechSynthesis;if(!s)return;s.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.95;u.pitch=1.05;s.speak(u)}catch(e){}}
+var SPK='<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="#173a2a"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" stroke="#173a2a" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>';
+
+/* ---------- who is reading ---------- */
+function who(cancelable){var l=list();
+ var kids=l.map(function(p){return '<button class="fr-kid'+(CUR&&CUR.id===p.id?' cur':'')+'" data-id="'+esc(p.id)+'">'+av(p)+esc(p.name)+'</button>'}).join('');
+ show('<div class="fr-top"><h2>Who is playing?</h2><button class="fr-spk" data-a="hear" aria-label="Hear this">'+SPK+'</button>'+(cancelable?'<button class="fr-x" data-a="x" aria-label="Close">×</button>':'')+'</div>'+
+  (l.length?'<p>Tap your picture.</p><div class="fr-kids">'+kids+'</div>':'<p>No players yet. A grown-up can add one: hold the button below.</p>')+
+  '<div class="fr-row" style="justify-content:center;margin-top:18px"><button class="fr-hold" id="fr-hold"><span>⚙︎ Hold to manage players</span></button></div>'+
+  (l.length?'':'<p class="fr-note" style="text-align:center">Progress saved before players existed goes to the first player you add.</p>'),cancelable);
+ hold(ov.querySelector('#fr-hold'),panel);
+ ov.onclick=function(e){var b=e.target.closest('button');if(!b){if(e.target===ov&&cancelable)close();return}
+  if(b.dataset.id)return choose(b.dataset.id);var a=b.dataset.a;
+  if(a==='x')close();else if(a==='hear')speak(l.length?'Who is playing? Tap your picture.':'Ask a grown-up to add your name.')}}
+function choose(id){var p=byId(id);if(!p)return;var same=CUR&&CUR.id===id;set(LS+'reader',id);try{sessionStorage.setItem(LS+'asked','1')}catch(e){}
+ if(opts.reload&&!same){location.reload();return}CUR=p;close();chip();if(opts.onPick)opts.onPick(p)}
+function newForm(back){var sel=Math.floor(Math.random()*AV.length);
+ show('<div class="fr-top"><h2>New player</h2><button class="fr-x" data-a="back" aria-label="Back">×</button></div>'+
+  '<p>Name</p><input class="fr-in" id="fr-name" maxlength="20" autocomplete="off" autofocus>'+
+  '<p style="margin-top:12px">Picture (helps a child who can\'t read names yet find theirs)</p><div class="fr-pick">'+
+  AV.map(function(a,i){return '<button data-av="'+i+'" style="background:'+a[1]+'" aria-pressed="'+(i===sel)+'" aria-label="Picture '+(i+1)+'">'+a[0]+'</button>'}).join('')+
+  '</div><p class="fr-err" id="fr-err"></p><div class="fr-row"><button class="fr-btn go" data-a="add">Add player</button><button class="fr-btn" data-a="back">Cancel</button></div>',false);
+ var go=function(){var n=ov.querySelector('#fr-name').value;if(!n.trim()){ov.querySelector('#fr-err').textContent='Type a name first.';return}add(n,sel);back()};
+ ov.querySelector('#fr-name').onkeydown=function(e){if(e.key==='Enter')go()};
+ ov.onclick=function(e){var b=e.target.closest('button');if(!b)return;
+  if(b.dataset.av!=null){sel=+b.dataset.av;ov.querySelectorAll('[data-av]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))})}
+  else if(b.dataset.a==='add')go();else if(b.dataset.a==='back')back()}}
+
+/* ---------- grown-ups ---------- */
+// press and hold, as in Math Games: a short tap does nothing, so a child won't open it by accident
+function hold(btn,fn){if(!btn)return;var t=0;var stop=function(){clearTimeout(t);btn.classList.remove('holding')};
+ var go=function(e){if(e)e.preventDefault();stop();btn.classList.add('holding');t=setTimeout(function(){stop();fn()},1300)};
+ btn.addEventListener('pointerdown',go);['pointerup','pointerleave','pointercancel','blur'].forEach(function(k){btn.addEventListener(k,stop)});
+ btn.addEventListener('contextmenu',function(e){e.preventDefault()});
+ btn.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&!e.repeat)go(e)});btn.addEventListener('keyup',stop)}
+var dirty=false;
+function panel(){var l=list();
+ var cards=l.map(function(p){
+  var rows=GAMES.map(function(g){var d=jget(keyFor(p,g.id),null),s='';try{s=g.sum(d)}catch(e){}
+   return '<div class="fr-g"><span><b>'+esc(g.name)+':</b> <i>'+(s?esc(s):'not started')+'</i></span><button class="fr-btn warn" data-a="reset" data-id="'+esc(p.id)+'" data-g="'+g.id+'">Reset</button></div>'}).join('');
+  return '<div class="fr-card"><div class="fr-hd">'+av(p)+'<b>'+esc(p.name)+(CUR&&CUR.id===p.id?' <span class="fr-note">(playing now)</span>':'')+'</b>'+
+   '<button class="fr-btn" data-a="ren" data-id="'+esc(p.id)+'">Rename</button><button class="fr-btn warn" data-a="all" data-id="'+esc(p.id)+'">Reset this player\'s progress</button><button class="fr-btn warn" data-a="del" data-id="'+esc(p.id)+'">Delete player</button></div>'+rows+'</div>'}).join('');
+ show('<div class="fr-top"><h2>Grown-ups</h2><button class="fr-x" data-a="x" aria-label="Close">×</button></div>'+
+  '<p>Each player has their own progress in every game. Reset keeps the player but starts one game, or every game, over. Delete removes the player completely. Both ask for a second tap and can\'t be undone.</p>'+
+  '<h3>Players</h3>'+(cards||'<p>No players yet.</p>')+
+  '<div class="fr-row"><button class="fr-btn go" data-a="new">＋ Add player</button>'+(l.length?'<button class="fr-btn" data-a="switch">👥 Switch player</button>':'')+'</div>'+
+  '<p class="fr-note" style="margin-top:16px">Players and progress are kept in this browser on this device. When the games are played as Claude artifacts, each game keeps its own list of players.</p>',true);
+ ov.onclick=function(e){if(e.target===ov)return close();var b=e.target.closest('button');if(!b)return;var a=b.dataset.a,id=b.dataset.id,p=id&&byId(id);
+  if(a==='x')return close();if(a==='new')return newForm(panel);if(a==='switch')return who(true);
+  if(a==='ren'&&p){var hd=b.parentNode;hd.innerHTML=av(p)+'<input class="fr-in" maxlength="20" value="'+esc(p.name)+'" aria-label="New name"><button class="fr-btn go" data-a="ren2" data-id="'+esc(p.id)+'">Save</button><button class="fr-btn" data-a="back">Cancel</button>';
+   var inp=hd.querySelector('input');inp.focus();inp.select();inp.onkeydown=function(ev){if(ev.key==='Enter')hd.querySelector('[data-a=ren2]').click()};return}
+  if(a==='ren2'&&p){rename(id,b.parentNode.querySelector('input').value);if(CUR&&CUR.id===id)CUR=byId(id);chip();return panel()}
+  if(a==='back')return panel();
+  if(a==='reset'||a==='all'||a==='del'){if(!p)return;
+   if(!b.classList.contains('armed')){ov.querySelectorAll('.armed').forEach(function(x){x.classList.remove('armed');x.textContent=x.dataset.t});
+    b.dataset.t=b.textContent;b.classList.add('armed');
+    b.textContent=a==='del'?'Tap again to delete '+p.name+' and all their progress':a==='all'?'Tap again to reset every game for '+p.name:'Tap again to reset';return}
+   if(a==='del')remove(id);else if(a==='all')GAMES.forEach(function(g){wipe(p,g.id)});else wipe(p,b.dataset.g);
+   if(CUR&&CUR.id===id&&(a==='del'||a==='all'||b.dataset.g===opts.game))dirty=true;
+   if(a==='del'&&CUR&&CUR.id===id){CUR=null;chip()}
+   panel()}};
+ afterClose=function(){if(dirty&&opts.reload)location.reload()}}
+
+/* ---------- reader chip ---------- */
+var chipEl=null;
+function chip(){if(!chipEl)return;chipEl.innerHTML=CUR?av(CUR)+'<span>'+esc(CUR.name)+'</span>':'<span>Who is playing?</span>';chipEl.setAttribute('aria-label',CUR?CUR.name+'. Switch player':'Pick a player')}
+
+window.FR={GAMES:GAMES,
+ cur:function(){return CUR},
+ legacy:function(){return !CUR||!!CUR.legacy},
+ key:function(g){return keyFor(CUR,g)},
+ doc:function(g){var x=game(g);return CUR&&!CUR.legacy?x.doc+'-'+CUR.id:x.doc},
+ // cloud copy saved before this reader's last reset: ignore it and overwrite it
+ stale:function(g,d){return !!CUR&&(+(d&&d.rs)||0)<(RS0[g]||0)},
+ // what to send to the cloud: the game's data plus the reset stamp it was loaded with
+ stamp:function(g,o){var c=JSON.parse(JSON.stringify(o));if(CUR&&RS0[g])c.rs=RS0[g];return c},
+ who:function(){who(true)},parent:panel,
+ // make a button open the grown-ups panel when held
+ hold:function(b){hold(b,panel)},
+ // o: {game, reload, chip (element to fill), onPick, ask ('always'|'session'|false)}
+ init:function(o){opts=o||{};var go=function(){mount();
+   if(opts.chip){chipEl=opts.chip;chipEl.classList.add('fr-chip');chipEl.onclick=function(){who(!!CUR)};chip()}
+   var asked=false;try{asked=!!sessionStorage.getItem(LS+'asked')}catch(e){}
+   if(!CUR||(opts.ask==='session'&&!asked&&list().length>1))who(!!CUR)};
+  if(document.body)go();else document.addEventListener('DOMContentLoaded',go)}
+};
+})();
+/*FR-PROFILES end*/</script>
 <script src="sounds.js" onerror="window.FP_WAIT=new Promise(function(r){var s=document.createElement('script');s.src='../sounds.js';s.onload=s.onerror=r;document.head.appendChild(s);setTimeout(r,4000)})"></script>
 <script>
 {
@@ -300,7 +497,7 @@ const listOf=i=>W[MONS[i].v];
 const SIZES=[.6,.7,.8,.9,1],GROWN=4,MEAL=5;
 const ASKP=['Feed me this!','I want this one!','Can I have this?','My tummy wants this!'];
 const SND={sh:'shh',a:'aah',b:'buh',c:'kuh',d:'duh',e:'eh',f:'fff',g:'guh',h:'huh',i:'ih',k:'kuh',l:'lll',m:'mmm',n:'nnn',o:'aw',p:'puh',r:'rrr',s:'sss',t:'tuh',u:'uh',x:'ks'};
-const KEY='feedMonster.v1';
+const KEY=FR.key('monster');
 const $=id=>document.getElementById(id);
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
@@ -309,7 +506,7 @@ const units=w=>w.match(/sh|[a-z]/g);
 const vIdx=w=>units(w).findIndex(u=>'aeiou'.includes(u));
 const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const mon=$('mon'),ckEl=$('cookies'),over=$('over'),sc=$('scene'),stg=$('stage');
-function fit(){const r=sc.getBoundingClientRect();if(!r.width)return;const vw=372,vh=Math.min(400,Math.max(300,vw*r.height/r.width));stg.setAttribute('viewBox',`20 ${300-vh} ${vw} ${vh}`);$('bubw').setAttribute('transform',`translate(0 ${-Math.min(110,Math.max(0,(vh-300)*.6)).toFixed(0)})`)}
+function fit(){const r=sc.getBoundingClientRect();if(!r.width)return;const vw=384,vh=Math.min(400,Math.max(300,vw*r.height/r.width));stg.setAttribute('viewBox',`16 ${300-vh} ${vw} ${vh}`);$('bubw').setAttribute('transform',`translate(0 ${-Math.min(110,Math.max(0,(vh-300)*.6)).toFixed(0)})`)}
 const fitObs=new ResizeObserver(fit);fitObs.observe(sc);
 
 const BLANK=()=>({who:0,stage:0,bites:0,raised:0,ate:{},miss:{},ft:{},family:[],heard:0,heardW:0});
@@ -326,9 +523,9 @@ const score=o=>(o.raised+o.family.length)*100+o.stage*10+o.bites;
 function loadLocal(){try{const s=localStorage.getItem(KEY);if(s)M=clean(JSON.parse(s))}catch(e){}}
 let ref=null,saving=false,pend=false,tmr=0;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(M))}catch(e){}clearTimeout(tmr);tmr=setTimeout(push,1200)}
-async function push(){if(!ref)return;if(saving){pend=true;return}saving=true;try{await ref.set(JSON.parse(JSON.stringify(M)))}catch(e){}saving=false;if(pend){pend=false;push()}}
-async function cloud(){try{if(!window.claude||!window.claude.use)return;const db=await window.claude.use('db');const u=await window.claude.use('user');if(!db||!u)return;const id=await u.id();if(!id)return;const r=db.collection('data/users/'+id).doc('monster');const snap=await Promise.race([r.get(),new Promise((_,j)=>setTimeout(()=>j('t'),10000))]);ref=r;
- if(snap.exists){const o=clean(snap.data());for(const k in o.ate)M.ate[k]=Math.max(M.ate[k]||0,o.ate[k]);for(const k in o.miss)M.miss[k]=Math.max(M.miss[k]||0,o.miss[k]);for(const k in o.ft)M.ft[k]=Math.max(M.ft[k]||0,o.ft[k]);if(o.heard)M.heard=1;if(score(o)>score(M)){M.who=o.who;M.stage=o.stage;M.bites=o.bites;M.raised=o.raised;M.family=o.family;paintMonster(false);paintMeters()}}
+async function push(){if(!ref)return;if(saving){pend=true;return}saving=true;try{await ref.set(FR.stamp('monster',M))}catch(e){}saving=false;if(pend){pend=false;push()}}
+async function cloud(){try{if(!window.claude||!window.claude.use)return;const db=await window.claude.use('db');const u=await window.claude.use('user');if(!db||!u)return;const id=await u.id();if(!id)return;const r=db.collection('data/users/'+id).doc(FR.doc('monster'));const snap=await Promise.race([r.get(),new Promise((_,j)=>setTimeout(()=>j('t'),10000))]);ref=r;
+ if(snap.exists&&!FR.stale('monster',snap.data())){const o=clean(snap.data());for(const k in o.ate)M.ate[k]=Math.max(M.ate[k]||0,o.ate[k]);for(const k in o.miss)M.miss[k]=Math.max(M.miss[k]||0,o.miss[k]);for(const k in o.ft)M.ft[k]=Math.max(M.ft[k]||0,o.ft[k]);if(o.heard)M.heard=1;if(score(o)>score(M)){M.who=o.who;M.stage=o.stage;M.bites=o.bites;M.raised=o.raised;M.family=o.family;paintMonster(false);paintMeters()}}
  try{localStorage.setItem(KEY,JSON.stringify(M))}catch(e){}push();$('saveNote').textContent='Progress is saved to your Claude account, so it follows you to other devices.'}catch(e){}}
 
 // ---- voice: the browser's speech voice, picked exactly as in Memory Garden and Math Games ----
@@ -524,15 +721,15 @@ ckEl.addEventListener('click',async e=>{
   const full=M.bites>=MEAL;
   paintMeters(true);if(full)M.bites=0;save();
   ckEl.querySelectorAll('.ck').forEach(c=>c.classList.add('gone'));
-  await wait(700);setMon('gulp',600);burp();burst($('sparks'),8,140,headY(),'','spark',70);
+  await wait(500);setMon('gulp',600);burp();burst($('sparks'),8,140,headY(),'','spark',70);
   // show the word it ate in the bubble: sound it out, blend it, say it
   $('bpic').style.display='none';$('bsnd').style.display='none';
   $('bword').innerHTML=wordText(w);
-  await wait(800);
+  await wait(450);
   await soundOut(w,[...$('bword').querySelectorAll('tspan')],{fast:true,whole:true});
   if(newGold){const j=$('jar');j.classList.remove('pop');j.getBoundingClientRect();j.classList.add('pop');burst($('sparks'),10,312,60,'','spark',60);await say('A gold cookie for the jar!');await wait(200)}
   if(full){mealDone();return}
-  setMon('dance',RM?10:1800);await wait(RM?200:1300);
+  setMon('dance',RM?10:1800);await wait(RM?200:900);
   busy=false;newAsk();speakAsk()}
  else{
   d.remove();setMon('yuck');blech();
@@ -594,18 +791,23 @@ jsheet.onclick=e=>{if(e.target===jsheet){jsheet.classList.remove('on');hush()}};
 $('jars').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=b.dataset.w;if(R&&R.words&&R.words.includes(w)&&!over.classList.contains('on'))return;ac();hush();b.textContent='';b.innerHTML=units(w).map(u=>`<span>${u}</span>`).join('');soundOut(w,[...b.querySelectorAll('span')],{fast:true,whole:true})});
 $('fams').addEventListener('click',e=>{const b=e.target.closest('.fm');if(!b||b.classList.contains('no'))return;const i=+b.dataset.i,c=MONS[i],ws=listOf(i).filter(w=>M.ate[w]&&!(R&&R.words&&R.words.includes(w)));ac();hush();say(ws.length?`I'm ${c.n}. I ate ${rnd(ws)}!`:`Hi! I'm ${c.n}. I love words with ${c.like}!`)});
 $('close').onclick=()=>sheet.classList.remove('on');
+FR.hold($('frParent'));
 sheet.onclick=e=>{if(e.target===sheet)sheet.classList.remove('on')};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){sheet.classList.remove('on');jsheet.classList.remove('on')}});
 reset.onclick=()=>{if(!armed){armed=true;reset.textContent='Tap again to clear everything';return}M=BLANK();save();sheet.classList.remove('on');restart()};
 
 // ---- boot ----
+// house button: back to the game picker (locally). As a claude.ai artifact the picker opened this game in a new tab, so there is nothing to go back to.
+{const h=document.getElementById('homeB');if(h){if(/claude/i.test(location.hostname)||window.claude)h.remove();else h.addEventListener('click',()=>{try{speechSynthesis.cancel()}catch(e){}})}}
+FR.init({game:'monster',reload:true,chip:$('frChip')});
 function start(data){
  loadLocal();
+ if(data&&data.rd!==FR.key('monster'))data=null;
  if(data&&data.M)M=clean(data.M);
  paintMonster(false);paintMeters();
  if(data&&data.R&&data.R.t&&Array.isArray(data.R.words)&&data.R.words.every(w=>ALL.includes(w))){R=data.R;drawAsk();drawCookies()}else newAsk();
  intro();setTimeout(cloud,0)}
-try{window.claude&&window.claude.hot&&window.claude.hot.snapshot&&window.claude.hot.snapshot(()=>({M,R}))}catch(e){}
+try{window.claude&&window.claude.hot&&window.claude.hot.snapshot&&window.claude.hot.snapshot(()=>({M,R,rd:FR.key('monster')}))}catch(e){}
 const H=window.claude&&window.claude.hot;
 // in the repo the recordings load from ../sounds.js a moment later: wait for them before picking words
 const boot=()=>{if(H&&H.ready)H.ready(start);else start(H&&H.data||{})};
