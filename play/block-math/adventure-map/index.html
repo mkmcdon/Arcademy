@@ -312,7 +312,7 @@ function next(){if(k>=L.count)return finish();q=Object.assign({},round[k]);q.ch=
  $('#eq').innerHTML=`${q.a} ${sym(q.op)} ${q.b} = <span class="q">?</span>`;
  $('#rods').innerHTML=rods(q,false,L.boss);
  tray.innerHTML=q.ch.map(n=>`<button class="pick" data-n="${n}" aria-label="${n}"><span class="num">${n}</span>${blk(n)}</button>`).join('');
- $('#bridge').innerHTML='';layout(true);say(words(q));t0=Date.now()}
+ $('#bridge').innerHTML='';layout(true);const me=q;MG.afterSpeech().then(()=>{if(q===me)say(words(q))});t0=Date.now()}
 function layout(reset){
  const W=scene.clientWidth,H=innerHeight,TW=tray.clientWidth-(ctx.embedded?90:20);
  const mc=Math.max(...q.ch,1),span=Math.max(q.ans,q.op=='+'?q.a+q.b:q.a,mc,10);
@@ -336,13 +336,13 @@ function choose(n,btn){
   if(q.ans>0){const d=document.createElement('div');d.className='drop';d.innerHTML=blk(n,{label:false});d.style.left=G.x0+'px';$('#bridge').appendChild(d);
    requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add('in')));setTimeout(sfx.thud,330)}
   const qe=$('#eq .q');qe.textContent=q.ans;qe.classList.add('ok');
-  setTimeout(()=>{sfx.good();gain(g);say(`${words(q)} is ${q.ans}`)},400);
+  setTimeout(()=>{sfx.good();gain(g);say(`${MG.praise()} ${words(q)} is ${q.ans}!`)},400);
   setTimeout(walk,900);
  }else{
   tries++;if(tries==1)miss++;
   btn.classList.add('nope');btn.disabled=true;sfx.bad();busy=true;
   if(L.boss){const t=$('#troll');t.classList.remove('laugh');void t.offsetWidth;t.classList.add('laugh')}
-  setTimeout(()=>{busy=false;demo()},700);
+  setTimeout(()=>{busy=false;demo(n)},700);
  }
 }
 tray.addEventListener('click',e=>{const b=e.target.closest('.pick');if(b&&!b.disabled)choose(+b.dataset.n,b)});
@@ -355,7 +355,7 @@ function walk(){
   if(L.boss){hp--;hearts();const t=$('#troll');t.classList.remove('ouch');void t.offsetWidth;t.classList.add('ouch');sfx.thud()}
   setTimeout(()=>{scene.classList.add('fade');setTimeout(()=>{scene.classList.remove('fade');next()},280)},550)},1000);
 }
-function demo(){
+function demo(n){
  const m=$('#modal');
  m.innerHTML=`<div class="sheet" style="--u:${G.u}px"><div class="deq">${q.a} ${sym(q.op)} ${q.b} = <b>${q.ans}</b></div><div class="rods">${rods(q,true)}</div><button class="go" data-a="ok" aria-label="Try again">${IC.check}</button></div>`;
  m.classList.add('on');
@@ -363,7 +363,7 @@ function demo(){
  if(q.op=='+'&&(q.a===0||q.b===0))tip=' Adding zero adds nothing.';
  else if(q.op=='-'&&q.b===0)tip=' Taking away zero takes nothing.';
  else if(q.ans===0)tip=' Nothing is left, so there is no gap.';
- say(`Let's build it. ${words(q)} is ${q.ans}.${tip}`);
+ say(`${MG.OOPS} ${n} is too ${n>q.ans?'big':'small'}. Let's build it. ${words(q)} is ${q.ans}.${tip}`);
 }
 function finish(){
  const had=stars(L.id)>0,res=MG.completeLevel(L.id),st=res.stars,ok=res.passed;save();

@@ -311,7 +311,7 @@ function next(){
  const slot=document.createElement('div');slot.className='slot';slot.id='slot';slot.innerHTML='<div class="ask">?</div>';r2.appendChild(slot);
  const g=document.createElement('div');g.className='guide';g.style.left=`calc(var(--pu)*${total})`;
  rows.append(r1,r2,g);
- say(spoken(cur));
+ const me=cur;MG.afterSpeech().then(()=>{if(cur===me)say(spoken(cur))});
 }
 /* report only the first try at each fact shown */
 function report(ok){if(tried)return;tried=true;try{MG.answer(cur.key,ok,Date.now()-shownAt)}catch(e){}}
@@ -329,17 +329,17 @@ $('pantry').addEventListener('click',async e=>{
  const n=+pb.dataset.n,right=cur.ans,sofar=placed+n,want=parts(right),mine=cur;
  let b=null;if(n){b=flyIn(n,pb.querySelector('.blk'));await wait(500)}else await wait(150);
  if(mine!==cur)return;
- if(sofar===right&&(placed===0||want.includes(n))){if(b)b.classList.add('glow');const a=$('slot').querySelector('.ask');if(a)a.remove();report(true);await reveal();return eat()}
+ if(sofar===right&&(placed===0||want.includes(n))){if(b)b.classList.add('glow');const a=$('slot').querySelector('.ask');if(a)a.remove();report(true);say(`${MG.praise()} ${spoken(cur)} is ${WORDS[right]}!`);await reveal();return eat()}
  if(placed===0&&right>10&&(n===10||n===right-10)){placed=n;sfx.part();busy=false;return}
  if(!tried)misses++;report(false);
  const m=mon();sfx.hmm();m.classList.remove('idle');m.classList.add('no');
- say(sofar>right?'Too much!':'Not enough!');await wait(1100);m.classList.remove('no');m.classList.add('idle');
+ say(`${MG.OOPS} that's ${sofar>right?'too much':'not enough'}.`);await wait(1100);m.classList.remove('no');m.classList.add('idle');
  $('slot').querySelectorAll('.blk').forEach(x=>{x.classList.add('oops');x.style.transform='translateY(30px)'});await wait(350);
  $('slot').querySelectorAll('.blk').forEach(x=>x.remove());const a=$('slot').querySelector('.ask');if(a)a.remove();
  /* show the right blocks and count the units */
  const goods=[];for(const p of want){goods.push(flyIn(p,trayBlk(p)));await wait(480)}
  await countUnits(goods,right);
- await reveal();say(`${spoken(cur)} is ${WORDS[right]}`);await wait(1700);
+ await reveal();await MG.afterSpeech(2500);say(`${spoken(cur)} is ${WORDS[right]}`);await wait(1700);
  queue.push(cur);/* this one comes back later in the round */
  eat();
 });
