@@ -193,6 +193,20 @@
     } catch (e) {}
   }
   if ('speechSynthesis' in window) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) {} }
+  // Spoken feedback: every correct answer starts with praise, every miss with "Good try, but".
+  var PRAISE = ['Good job!', 'Great job!', 'You got it!', 'Nice work!', 'Way to go!'], lastPraise = -1;
+  function praise() { var i; do { i = Math.floor(Math.random() * PRAISE.length); } while (i === lastPraise && PRAISE.length > 1); lastPraise = i; return PRAISE[i]; }
+  // Resolves once speech has finished (or after cap ms), so a new question never cuts off praise.
+  function afterSpeech(cap) {
+    return new Promise(function (res) {
+      var t0 = Date.now();
+      (function chk() {
+        var busy = false; try { busy = speechSynthesis.speaking || speechSynthesis.pending; } catch (e) {}
+        if (!busy || Date.now() - t0 > (cap || 4000)) return res();
+        setTimeout(chk, 100);
+      })();
+    });
+  }
   function voice(u) { if (!VOICE) pickVoice(); if (VOICE) u.voice = VOICE; u.lang = 'en-US'; u.pitch = 1.05; return u; }
 
   window.MathGame = {
@@ -203,6 +217,6 @@
     isUnlocked: isUnlocked, isDone: isDone, nextLevel: nextLevel, mastered: mastered,
     FAMILIES: FAMILIES, shared: function () { return !!(ctx && ctx._raw.shared); },
     levelStars: function (id) { return ctx ? starsFor(id) : 0; },
-    voice: voice
+    voice: voice, praise: praise, afterSpeech: afterSpeech, OOPS: 'Good try, but'
   };
 })();

@@ -292,7 +292,7 @@ function nextFact(delay){
  while(opts.size<4&&near.length)opts.add(near.shift());
  $('#tray').innerHTML='';[...opts].sort((a,b)=>a-b).forEach(n=>{const t=document.createElement('div');t.className='tb';t.append(mkBlock(n));$('#tray').append(t)});
  [A,B,$('#tray')].forEach(e=>e.querySelectorAll('.blk').forEach((b,i)=>{if(!RM)b.animate([{transform:'translateY(-40px)',opacity:0},{transform:'none',opacity:1}],{duration:380,delay:i*60,easing:'cubic-bezier(.3,1.5,.5,1)',fill:'backwards'})}));
- setTimeout(()=>{if(S.fact===f&&!$('#game').hidden)speak(say(f))},delay||350)}
+ setTimeout(()=>MG.afterSpeech().then(()=>{if(S.fact===f&&!$('#game').hidden)speak(say(f))}),delay||350)}
 function report(ok){if(S.reported)return;S.reported=true;MG.answer(S.fact.key,ok,Math.round(performance.now()-S.t0))}
 
 function moveTo(el,x,y,dur,ease){return new Promise(res=>{const from={left:el.style.left,top:el.style.top};el.style.left=x+'px';el.style.top=y+'px';if(RM||!dur)return res();const a=el.animate([from,{left:x+'px',top:y+'px'}],{duration:dur,easing:ease||'cubic-bezier(.3,1.2,.5,1)'});a.onfinish=res;a.oncancel=res})}
@@ -328,7 +328,7 @@ async function wrong(c,src,n,t){
  m.className='measure '+(tall?'tall':'short');m.style.cssText='left:'+(s.left-5)+'px;top:'+top+'px;width:'+(s.width+10)+'px;height:'+(bot-top)+'px';
  m.innerHTML='<span>'+(tall?'Too tall':'Too short')+'</span>';document.body.append(m);
  if(!RM)c.animate([{rotate:'0deg'},{rotate:'-4deg'},{rotate:'4deg'},{rotate:'-2deg'},{rotate:'0deg'}],{duration:500});
- speak(tall?(need===0?'Nothing is left!':'Too tall!'):'Too short!');
+ speak(MG.OOPS+' '+(tall?(need===0?'nothing is left.':'that block is too tall.'):'that block is too short.')+(S.fm<3?' Try again!':''));
  await wait(1400);m.remove();await back(c,src);
  if(S.fm<2)return;
  const goal=$('#colB .slot');if(!goal)return;
@@ -346,7 +346,7 @@ async function correct(){
  burst($('#colB').getBoundingClientRect(),Object.values(COL).slice(1),22,'confetti');
  $$('.zero').forEach(z=>{if(!RM)z.animate([{transform:'scale(1)',opacity:1},{transform:'scale(1.8)',opacity:0}],{duration:400,fill:'forwards'});setTimeout(()=>z.remove(),400)});
  if(f.op==='+'&&!RM)$$('#colA .blk').forEach(b=>b.animate([{filter:'brightness(1)'},{filter:'brightness(1.4)'},{filter:'brightness(1)'}],{duration:600}));
- speak(say(f)+' is '+W[ans]+'!');
+ speak((S.fm<3?MG.praise()+' ':'')+say(f)+' is '+W[ans]+'!');
  const crumble=f.op==='-'&&f.b;
  if(crumble){await wait(450);const sub=$('#colB .blk.sub');burst(sub.getBoundingClientRect(),[COL[f.b],COL[f.b],'#5b4636'],26,'crumble');SFX.crumble();
   const before=blk.getBoundingClientRect().top;sub.remove();const after=blk.getBoundingClientRect().top;
