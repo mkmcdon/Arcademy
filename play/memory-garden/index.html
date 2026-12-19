@@ -315,7 +315,7 @@ th{color:var(--soft);font-weight:700}
 .bigBtn.counter{width:110px;height:110px;font-size:60px;border-radius:50%}
 .board.waiting .sbox{opacity:.6}
 
-/* ---------- Letter Sounds / Build It ---------- */
+/* ---------- Letter Sounds / Build It / Spell and Read / Letter Swap ---------- */
 .ltray{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;max-width:min(94vw,620px)}
 .ltile{min-width:min(18vw,11vh,92px);height:min(18vw,11vh,92px);padding:0 10px;border-radius:20px;background:var(--card);box-shadow:0 5px 0 rgba(0,0,0,.08);
   font-family:Andika,'Comic Sans MS',system-ui,sans-serif;font-weight:700;font-size:min(12vw,7.5vh,62px);color:var(--ink);line-height:1;
@@ -327,6 +327,14 @@ th{color:var(--soft);font-weight:700}
 .ltile.right{box-shadow:0 0 0 7px var(--good),0 5px 0 rgba(0,0,0,.08);opacity:1}
 .sbox.letter{font-family:Andika,'Comic Sans MS',system-ui,sans-serif;font-weight:700;color:var(--ink);background:#FFF8E1;border-color:#E8B93C}
 .builtWord{min-height:min(12vw,7vh,60px);font-family:Andika,'Comic Sans MS',system-ui,sans-serif;font-weight:700;font-size:min(12vw,7vh,58px);letter-spacing:2px;color:var(--accent)}
+.sbox.sel{border-style:dashed;border-color:var(--accent);background:#fff;transform:translateY(-8px);box-shadow:0 8px 0 rgba(0,0,0,.08)}
+.sbox{transition:background .15s,border-color .15s,transform .2s,border-radius .4s}
+.sboxes{transition:gap .4s}
+.sboxes.joined{gap:0}
+.sboxes.joined .sbox{border-radius:0;margin-left:-4px}
+.sboxes.joined .sbox:first-child{border-radius:16px 0 0 16px;margin-left:0}
+.sboxes.joined .sbox:last-child{border-radius:0 16px 16px 0}
+.sboxes.nudge .sbox{animation:wake .55s ease-out}
 .speaker{font-size:min(28vw,17vh,140px);line-height:1}
 .speaker.talk{animation:wake .35s ease-out}
 .board.waiting .ltile:not(.right):not(.used){opacity:.38;filter:grayscale(.6)}
@@ -487,29 +495,10 @@ th{color:var(--soft);font-weight:700}
   <div class="panel" style="text-align:center;max-width:420px">
     <div style="font-size:70px">🔇 ➡️ 👂</div>
     <p id="needVoiceMsg">This game needs sound. Tap the speaker to turn it on.</p>
-    <button class="hold" id="nvStudio" style="position:relative;right:auto;bottom:auto;display:none;margin:4px auto 0"><span>🎙️ Hold for grown-ups: record sounds</span></button>
     <div class="doneBtns" style="justify-content:center;margin-top:14px">
       <button class="iconBtn" id="nvHome" aria-label="Home" style="width:96px;height:96px;font-size:48px;border-radius:28px">🏠</button>
       <button class="iconBtn" id="nvOn" aria-label="Turn sound on" style="width:96px;height:96px;font-size:48px;border-radius:28px">🔊</button>
     </div>
-  </div>
-</div>
-
-<!-- RECORDING STUDIO (grown-ups) -->
-<div class="modal" id="studio">
-  <div class="panel">
-    <button class="btn close" id="closeStudio">Close</button>
-    <h2>Record speech sounds</h2>
-    <p style="margin-top:0">Robot Talk and Sound Boxes play these single sounds in your voice. Record each one once; they're shared by every player on this computer.</p>
-    <ul>
-      <li>Tap <b>Record</b>, then say <b>just the sound</b> within about a second and a half. The silence is trimmed automatically.</li>
-      <li>Keep it short and clean: /b/ not "buh", /t/ not "tuh". The "as in" word shows which sound is meant; don't say the word.</li>
-      <li>Stretchy sounds (m, s, f, n, l, r, sh) and the vowels can be held for about half a second.</li>
-      <li>The browser will ask to use the microphone the first time. Choose Allow.</li>
-    </ul>
-    <p id="studioCount" style="font-weight:800"></p>
-    <p id="studioMsg" style="min-height:22px"></p>
-    <div id="studioList"></div>
   </div>
 </div>
 
@@ -518,7 +507,7 @@ th{color:var(--soft);font-weight:700}
   <div class="panel">
     <button class="btn close" id="closeSave">Close</button>
     <h2>Save file</h2>
-    <p style="margin-top:0">Keep all players, progress, settings and recorded sounds in a file next to the game, so they travel with it. Copy both files to another computer, or let OneDrive sync them.</p>
+    <p style="margin-top:0">Keep all players, progress and settings in a file next to the game, so they travel with it. Copy both files to another computer, or let OneDrive sync them.</p>
     <p id="saveStatus" style="font-weight:800"></p>
     <div class="btnRow" style="margin-top:4px">
       <button class="btn pri" id="sfReconnect">Reconnect save file</button>
@@ -556,7 +545,7 @@ th{color:var(--soft);font-weight:700}
       <button class="btn" id="editPlayer">Edit or delete this player</button>
       <button class="btn" id="switchPlayer">Switch player</button>
     </div>
-    <div class="btnRow"><button class="btn pri" id="openStudio">🎙️ Record speech sounds</button><button class="btn" id="openSave1">💾 Save file</button></div>
+    <div class="btnRow"><button class="btn" id="openSave1">💾 Save file</button></div>
 
     <h3>Settings for this player</h3>
     <div class="row"><span>Mute everything</span><div class="seg" data-set="muted"><button data-v="true">Muted</button><button data-v="false">Not muted</button></div></div>
@@ -568,6 +557,8 @@ th{color:var(--soft);font-weight:700}
     <h3>Pip's lanterns</h3>
     <p style="margin-top:0;font-size:14px">Easy games earn stars for the garden, medium games earn shells for the ocean, and hard games earn moon gems for space. A game glows once this player gets a right answer at its target level in two separate games. The next group of games opens when every game in the group before is glowing and the first two areas of the world before are filled. Change a target, or mark a game as glowing, for a hard week or a game that doesn't suit this player.</p>
     <div id="lanternRows"></div>
+    <div class="btnRow"><button class="btn" id="openAllBtn">Open all games for this player</button></div>
+    <p style="margin-top:6px;font-size:14px">Opens the ocean and space games and their worlds now, without waiting for lanterns or areas. Stars, levels and lanterns are not changed. Games don't lock again once open.</p>
 
     <h3>Progress</h3>
     <table id="gameTable"></table>
@@ -585,23 +576,32 @@ th{color:var(--soft);font-weight:700}
       <li><b>Rhyme Pond</b> trains rhyming, an early phonological awareness skill. Your child hears a word, then hears each lily pad's word and taps the one that rhymes. Levels 1–3 give 2, 3, then 4 pads to choose from. Levels 4–5 switch to "which one doesn't rhyme?" with 3, then 4 pads.</li>
       <li><b>Drum Beats</b> trains hearing syllables (the beats in a word). Your child hears a word and taps the drum once per beat, then taps ✔️. Level 1 uses 1–2 beat words, level 2 up to 3 beats, level 3 up to 4 beats, and level 4 uses only the longer 2–4 beat words.</li>
       <li><b>Sound Train</b> trains first sounds. The engine shows a picture (moon) and your child finds the pictures that start with the same sound (mouse, monkey) to fill the wagons. Levels 1–5 add more pictures and more wagons, and from level 4 the wrong pictures can start with similar sounds (s/sh, b/p). Levels 6–7 switch to last sounds (cat, hat).</li>
-      <li><b>Robot Talk</b> trains blending, the key skill for sounding out words. The robot says the separate sounds (/s/ /u/ /n/) in your recorded voice and your child taps the picture they make. Levels go from 2-sound words with 2 pictures up to 4-sound words with similar-sounding pictures.</li>
+      <li><b>Robot Talk</b> trains blending, the key skill for sounding out words. The robot says the separate sounds (/s/ /u/ /n/) and your child taps the picture they make. Levels go from 2-sound words with 2 pictures up to 4-sound words with similar-sounding pictures.</li>
       <li><b>Sound Boxes</b> trains segmenting, the key skill for spelling. Your child hears a word, says it slowly and taps one blue counter for each sound, then the check mark. Five boxes always show, so the number of boxes doesn't give the answer away. Level 1 uses 2–3 sound words, up to 4-sound words like "frog" at level 4.</li>
-      <li><b>Letter Sounds</b> connects sounds to letters. Your child hears a sound in your voice and taps its letter. Levels 1–3 give 2, 3, then 4 letters that look and sound very different. Level 4 adds look-alikes and sound-alikes (b/d/p/q, m/n, i/e). Level 5 adds two-letter sounds: sh, ee, oo.</li>
+      <li><b>Letter Sounds</b> connects sounds to letters. Your child hears a sound and taps its letter. Levels 1–3 give 2, 3, then 4 letters that look and sound very different. Level 4 adds look-alikes and sound-alikes (b/d/p/q, m/n, i/e). Level 5 adds two-letter sounds: sh, ee, oo.</li>
       <li><b>Build It</b> is Sound Boxes with letters: your child hears a word and taps the letter (or letters) for each sound, in order, into the boxes. The finished word appears and is read out. Level 1 uses simple 3-letter words (cat), level 2 adds sh/ee/oo words (fish, moon), level 3 adds 4-sound words (frog), and level 4 adds "ck" words (duck) and look-alike letters.</li>
-      <li>Robot Talk, Sound Boxes, Letter Sounds and Build It need the speech sounds recorded first (grown-ups panel → Record speech sounds).</li>
+      <li><b>Spell and Read</b> starts with spelling and ends with reading, for children who spell more easily than they read. Your child hears a word (no picture) and taps its letters into the boxes. Each letter says its sound, then the letters slide together and the word is blended aloud. Then pictures come up and they tap the one they made. A letter can go in any box: if the word comes out different, the game sounds out what was made so they hear the difference, then shows the word. Tapping a box takes a letter back out, and in the picture step it says that letter's sound. Levels use the same words as Build It, and from level 3 the pictures are words that look alike (ship, sheep).</li>
+      <li><b>Letter Swap</b> shows a word already built (cat) and asks your child to change one letter to make a new word (hat): tap the letter to change, tap the new letter, then tap the new picture. At level 1 only the first letter changes and the box is chosen for them. Level 2 changes the first or last letter, level 3 adds the middle vowel (pan, pen, pin), and level 4 adds two-letter sounds (ship, sheep).</li>
+      <li>Robot Talk, Sound Boxes, Letter Sounds, Build It, Spell and Read and Letter Swap play recorded letter sounds from the file <b>kitkit_voice.js</b>. Keep that file in the same folder as the game.</li>
       <li>All the listening games have a 👂 button to hear everything again as often as they like, and they need sound turned on.</li>
-      <li><b>Pip's journey</b>: the games are in three groups. Easy games (Firefly Lights, Animal Parade, Rhyme Pond) earn ⭐ stars for the garden, medium games (Bunny Hops Back, Drum Beats, Sound Train) earn 🐚 shells for the ocean, and hard games (Robot Talk, Sound Boxes, Letter Sounds, Build It) earn 💎 moon gems for space. Each world has five areas with faint outlines to fill in. Tapping an outline buys it, or makes it the thing they are saving for (shown in the jar on the home screen). Finishing an area opens the next one. The worlds take about 300 of their reward each, roughly 50 games.</li>
-      <li><b>Lanterns 🏮</b>: each game has a target level. A game glows once your child gets a right answer at that level in two separate games. The ocean's games open when all three easy games glow and the garden's first two areas are filled; space opens the same way from the medium games and the ocean. Lanterns never go out, and nothing locks again once open. Pip, the firefly on the home screen, always says what to do next; tap her to hear it. Tapping anything with a 🔒 (a game, a world, an area) shows and reads out exactly what is left to open it, such as how many more stars or lanterns. Targets can be changed in the grown-ups panel.</li>
+      <li><b>Pip's journey</b>: the games are in three groups. Easy games (Firefly Lights, Animal Parade, Rhyme Pond) earn ⭐ stars for the garden, medium games (Bunny Hops Back, Drum Beats, Sound Train) earn 🐚 shells for the ocean, and hard games (Robot Talk, Sound Boxes, Letter Sounds, Build It, Spell and Read, Letter Swap) earn 💎 moon gems for space. Each world has five areas with faint outlines to fill in. Tapping an outline buys it, or makes it the thing they are saving for (shown in the jar on the home screen). Finishing an area opens the next one. The worlds take about 300 of their reward each, roughly 50 games.</li>
+      <li><b>Lanterns 🏮</b>: each game has a target level. A game glows once your child gets a right answer at that level in two separate games. The ocean's games open when all three easy games glow and the garden's first two areas are filled; space opens the same way from the medium games and the ocean. Lanterns never go out, and nothing locks again once open. Pip, the firefly on the home screen, always says what to do next; tap her to hear it. Tapping anything with a 🔒 (a game, a world, an area) shows and reads out exactly what is left to open it, such as how many more stars or lanterns. Targets can be changed in the grown-ups panel, and "Open all games for this player" there opens every game and world right away.</li>
       <li><b>Story</b>: Pip tells a short story, read aloud with each word lighting up, when an area or a group of games opens. 📖 in the world replays any story they have reached.</li>
       <li><b>Level</b> in the memory games = how many things to remember. Two right in a row moves up one; two misses in a row moves down one. Each new game starts one level below where the player left off, so it opens with a success.</li>
       <li>Mistakes are never scored as "wrong" on screen. The game calmly shows the right order again and moves on.</li>
       <li>Short and often works best: one or two games (3–6 minutes) most days, at a calm time.</li>
     </ul>
     <div class="btnRow"><button class="btn warn" id="resetBtn">Reset this player's progress</button></div>
+
+    <h3>Credits</h3>
+    <p style="margin-top:0;font-size:14px">Letter sounds and spoken words from <a href="https://github.com/XPRIZE/GLEXP-Team-KitkitSchool" target="_blank" rel="noopener">Kitkit School</a>, © 2018 Enuma, Inc., used under CC BY 4.0 and Apache 2.0, trimmed and converted from the originals. Not endorsed by Enuma. <span id="creditFiles">License copies: <a href="voice/kitkit/CREDITS.md" target="_blank" rel="noopener">voice/kitkit/CREDITS.md</a> and the <a href="voice/kitkit/licenses/" target="_blank" rel="noopener">licenses</a> folder beside it.</span></p>
   </div>
 </div>
 
+<!-- kitkit_voice.js, kept next to this file, holds the recorded letter sounds and spoken words (window.MG_VOICE).
+     The recordings are from Kitkit School, © 2018 Enuma, Inc., CC BY 4.0 and Apache 2.0: see voice/kitkit/CREDITS.md.
+     It is made by tools/make_voice_file.py from the MP3 files in voice/kitkit/. -->
+<script src="kitkit_voice.js"></script>
 <script>
 /* =====================================================================
    GAME REGISTRY
@@ -626,6 +626,8 @@ const GAME_DEFS = {
   boxes:  {name:"Sound Boxes",     icon:"🔵🔵🔵", startLevel:1, minLevel:1, maxLevel:4, target:3, needsVoice:true, needsSounds:true},
   letters:{name:"Letter Sounds",   icon:"🔈🔤", startLevel:1, minLevel:1, maxLevel:5, target:3, needsVoice:true, needsSounds:true},
   build:  {name:"Build It",        icon:"🏗️🔤", startLevel:1, minLevel:1, maxLevel:4, target:3, needsVoice:true, needsSounds:true},
+  spell:  {name:"Spell and Read",  icon:"🔤📖", startLevel:1, minLevel:1, maxLevel:4, target:3, needsVoice:true, needsSounds:true},
+  swap:   {name:"Letter Swap",     icon:"🔤🔁", startLevel:1, minLevel:1, maxLevel:4, target:3, needsVoice:true, needsSounds:true},
 };
 const gameName = id => (GAME_DEFS[id] && GAME_DEFS[id].name) || id;
 
@@ -771,14 +773,32 @@ function busySpeaking(){ try{ return speechSynthesis.speaking || speechSynthesis
    Resolves when the phrase has been spoken, replaced, or given up on (it never hangs a game). */
 const LIVE_UTT = new Set();
 let speakSeq = 0, lastStop = 0, stopGen = 0, NOW_SPEAKING = null, speechTail = Promise.resolve();
+const SOUNDBUF = {};          // letter sound key -> AudioBuffer; recorded words are kept under 'w:' + word
+let WORD_PLAYING = false;
 /* Stop whatever is being said, and drop anything waiting its turn. */
-function stopSpeech(){ lastStop = Date.now(); speakSeq++; stopGen++; try{ speechSynthesis.cancel(); }catch(e){} }
+function stopSpeech(){ lastStop = Date.now(); speakSeq++; stopGen++; try{ speechSynthesis.cancel(); }catch(e){} if(WORD_PLAYING) stopSound(); }
+/* A word said on its own ("cat", "cat!") is played from its recording when there is one, so the words are in
+   the same voice as the letter sounds. Sentences, and words with no recording, use the computer voice. */
+function wordKey(text){
+  const m = /^([a-z']+)[.!]?$/i.exec(String(text).trim()), k = m && 'w:' + m[1].toLowerCase();
+  return k && SOUNDBUF[k] ? k : null;
+}
+function speakRecorded(k){
+  speakSeq++;                                   // replaces a computer-voice phrase that is waiting to start
+  try{ if(busySpeaking()){ lastStop = Date.now(); speechSynthesis.cancel(); } }catch(e){}
+  if(WORD_PLAYING) stopSound();
+  WORD_PLAYING = true;
+  const mine = playSound(k).then(() => { if(NOW_SPEAKING === mine){ NOW_SPEAKING = null; WORD_PLAYING = false; } });
+  NOW_SPEAKING = mine;
+  return mine;
+}
 /* Two ways to speak:
    - queued (game narration, instructions, end-of-game lines): waits for the phrase being said to finish,
      so a line is never cut off by the next automatic line.
    - now (answers to a tap): replaces the phrase being said straight away. */
 function speakCore(text, rate, onWord, queued){
-  if(!text || !voiceOn() || !('speechSynthesis' in window)) return Promise.resolve();
+  if(!text || !voiceOn()) return Promise.resolve();
+  if(!('speechSynthesis' in window) && !wordKey(text)) return Promise.resolve();
   if(!queued) return speakNow(text, rate, onWord);
   const gen = stopGen;
   const p = speechTail.then(async () => {
@@ -795,6 +815,9 @@ function speakCore(text, rate, onWord, queued){
   return p;
 }
 function speakNow(text, rate, onWord){
+  const wk = !onWord && (!rate || rate >= 0.8) && wordKey(text);
+  if(wk) return speakRecorded(wk);
+  if(WORD_PLAYING){ stopSound(); WORD_PLAYING = false; }
   let mine, over = false;
   mine = new Promise(res => {
     const my = ++speakSeq;
@@ -1014,12 +1037,11 @@ let R = null, lastGame = null;
 
 function startGame(g){
   const def = GAME_DEFS[g];
-  $('nvStudio').style.display = 'none';
   if(def.needsSounds && !SOUNDS_READY){ loadSounds().then(() => startGame(g)); return; }
-  const enough = g === 'letters' ? usableLetters().length >= 4 : g === 'build' ? buildUsable().length >= 6 : usableWords().length >= 6;
+  const enough = g === 'letters' ? usableLetters().length >= 4 : g === 'build' || g === 'spell' ? buildUsable().length >= 6 : g === 'swap' ? swapUsable().length >= 6 : usableWords().length >= 6;
   if(def.needsSounds && !enough){
-    $('needVoiceMsg').textContent = `Grown-ups: this game plays speech sounds recorded in your voice. Record them first (${recCount()} of ${PHONEMES.length} done so far).`;
-    $('nvOn').style.display = 'none'; $('nvStudio').style.display = ''; $('needVoice').classList.add('on'); return;
+    $('needVoiceMsg').textContent = "Grown-ups: this game plays recorded letter sounds, and they didn't load. Keep the file kitkit_voice.js in the same folder as the game.";
+    $('nvOn').style.display = 'none'; $('needVoice').classList.add('on'); return;
   }
   if(def.needsVoice && !('speechSynthesis' in window)){
     $('needVoiceMsg').textContent = "This browser can't speak words out loud, so this game won't work here. Try Chrome or Edge.";
@@ -1539,16 +1561,20 @@ function tapTrain(w, e, el){
 }
 
 /* =====================================================================
-   RECORDED SPEECH SOUNDS (used by Robot Talk and Sound Boxes)
-   A grown-up records each sound once in the grown-ups panel. Recordings
-   are kept in this browser (IndexedDB), shared by all players, trimmed
-   and volume-leveled automatically.
+   RECORDED SPEECH SOUNDS AND WORDS
+   The letter sounds (/m/, /s/, /sh/ ...) and many of the words are human
+   recordings from Kitkit School (© 2018 Enuma, Inc., CC BY 4.0 and
+   Apache 2.0; see voice/kitkit/CREDITS.md). They come from kitkit_voice.js,
+   which sits next to this file: window.MG_VOICE = {sounds:{key: MP3 data
+   URL}, words:{word: MP3 data URL}}. The files are already trimmed and
+   volume-leveled. A word with no recording is said by the computer voice.
    ===================================================================== */
 const PHONEMES = [
   ['m','m','moon'],['s','s','sun'],['f','f','fish'],['n','n','nose'],['l','l','leaf'],['r','r','rat'],['sh','sh','ship'],
   ['h','h','hat'],['b','b','bat'],['p','p','pig'],['d','d','dog'],['t','t','top'],['k','k','kite'],['g','g','goat'],
   ['a','short a','cat'],['e','short e','bed'],['i','short i','pig'],['o','short o','dog'],['u','short u','sun'],
   ['ee','ee','bee'],['oo','oo','moon'],['oh','oh','boat'],['ay','ay','cake'],
+  ['v','v','van'],['w','w','web'],['z','z','zebra'],['j','j','jam'],['y','y','yes'],['th','th','bath'],['ch','ch','chick'],
 ];
 // Words built only from the sounds above: [word, emoji, sounds]
 const PWORDS = [
@@ -1572,75 +1598,34 @@ const PWORDS = [
   ["plane","✈️",["p","l","ay","n"]],["snail","🐌",["s","n","ay","l"]],["skate","⛸️",["s","k","ay","t"]],["flag","🚩",["f","l","a","g"]],
   ["clap","👏",["k","l","a","p"]],["lips","👄",["l","i","p","s"]],["gift","🎁",["g","i","f","t"]],["bread","🍞",["b","r","e","d"]],
   ["clock","🕐",["k","l","o","k"]],["ghost","👻",["g","oh","s","t"]],
+  // more words that have a recording
+  ["ant","🐜",["a","n","t"]],["run","🏃",["r","u","n"]],["hot","🥵",["h","o","t"]],["bin","🗑️",["b","i","n"]],
+  ["van","🚐",["v","a","n"]],["cut","✂️",["k","u","t"]],["fog","🌫️",["f","o","g"]],["tap","🚰",["t","a","p"]],
+  ["web","🕸️",["w","e","b"]],["gas","⛽",["g","a","s"]],["sick","🤒",["s","i","k"]],["bath","🛁",["b","a","th"]],
+  ["cash","💵",["k","a","sh"]],["chick","🐥",["ch","i","k"]],["check","✅",["ch","e","k"]],["seed","🌱",["s","ee","d"]],
+  ["tooth","🦷",["t","oo","th"]],["three","3️⃣",["th","r","ee"]],["swim","🏊",["s","w","i","m"]],["sleep","😴",["s","l","ee","p"]],
+  ["mask","😷",["m","a","s","k"]],["nose","👃",["n","oh","z"]],["bowl","🥣",["b","oh","l"]],["snow","❄️",["s","n","oh"]],
+  ["grape","🍇",["g","r","ay","p"]],["baby","👶",["b","ay","b","ee"]],["happy","😀",["h","a","p","ee"]],["hippo","🦛",["h","i","p","oh"]],
+  ["cold","🥶",["k","oh","l","d"]],["six","6️⃣",["s","i","k","s"]],["eight","8️⃣",["ay","t"]],["gem","💎",["j","e","m"]],
 ];
-const SOUNDBUF = {};          // sound key -> trimmed AudioBuffer
-let SOUNDS_READY = false, SOUNDS_SAVE_OK = true;
-
-const AUDIO_DB = 'memoryGarden.audio';
-function idb(){
-  return new Promise((res, rej) => {
-    try{
-      const r = indexedDB.open(AUDIO_DB, 2);
-      r.onupgradeneeded = () => {
-        const db = r.result;
-        if(!db.objectStoreNames.contains('sounds')) db.createObjectStore('sounds');
-        if(!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
-      };
-      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
-    }catch(e){ rej(e); }
-  });
-}
-async function idbPut(k, blob){
-  const db = await idb();
-  return new Promise((res, rej) => { const tx = db.transaction('sounds','readwrite'); tx.objectStore('sounds').put(blob, k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
-}
-async function idbDel(k){
-  const db = await idb();
-  return new Promise((res, rej) => { const tx = db.transaction('sounds','readwrite'); tx.objectStore('sounds').delete(k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
-}
-async function idbAll(){
-  const db = await idb();
-  return new Promise((res, rej) => {
-    const out = {}, rq = db.transaction('sounds').objectStore('sounds').openCursor();
-    rq.onsuccess = () => { const c = rq.result; if(c){ out[c.key] = c.value; c.continue(); } else res(out); };
-    rq.onerror = () => rej(rq.error);
-  });
-}
+let SOUNDS_READY = false;
 async function decodeBlob(blob){
   const c = ac(); if(!c) throw new Error('no audio');
   const data = await blob.arrayBuffer();
   return await new Promise((res, rej) => { const p = c.decodeAudioData(data, res, rej); if(p && p.catch) p.catch(rej); });
 }
-// Cut the silence before/after, level the volume, add tiny fades so there are no clicks.
-function trimBuffer(buf){
-  const d = buf.getChannelData(0), sr = buf.sampleRate;
-  let peak = 0; for(let i=0;i<d.length;i++){ const v = Math.abs(d[i]); if(v > peak) peak = v; }
-  if(peak < 0.01) return null;                       // nothing heard
-  const th = Math.max(0.015, peak * 0.1);
-  let s = 0; while(s < d.length && Math.abs(d[s]) < th) s++;
-  let e = d.length - 1; while(e > s && Math.abs(d[e]) < th) e--;
-  const pad = Math.floor(sr * 0.03); s = Math.max(0, s - pad); e = Math.min(d.length - 1, e + pad);
-  const len = Math.max(1, e - s + 1), g = Math.min(6, 0.85 / peak);
-  const out = actx.createBuffer(1, len, sr), o = out.getChannelData(0);
-  for(let i=0;i<len;i++) o[i] = d[s + i] * g;
-  const f = Math.floor(Math.min(len / 4, sr * 0.01));
-  for(let i=0;i<f;i++){ o[i] *= i / f; o[len - 1 - i] *= i / f; }
-  return out;
-}
-/* EMBEDDED = this copy runs inside the Claude app (e.g. on iPhone), where the microphone and save file
-   aren't available. BUILT_IN_SOUNDS = speech sounds packed into that copy (WAV data URLs). */
+/* EMBEDDED = this copy runs inside the Claude app (e.g. on iPhone), where the save file isn't available. */
 const EMBEDDED = !!window.MG_EMBEDDED;
-const BUILT_IN_SOUNDS = window.MG_BUILT_IN_SOUNDS || {};
-async function loadSounds(){
-  try{
-    const all = await idbAll();
-    for(const k in all){ try{ const b = trimBuffer(await decodeBlob(all[k])); if(b) SOUNDBUF[k] = b; }catch(e){} }
-  }catch(e){ SOUNDS_SAVE_OK = false; }
-  for(const k in BUILT_IN_SOUNDS){
-    if(SOUNDBUF[k]) continue;                       // a sound recorded on this device wins
-    try{ const b = trimBuffer(await decodeBlob(dataURLToBlob(BUILT_IN_SOUNDS[k]))); if(b) SOUNDBUF[k] = b; }catch(e){}
-  }
-  SOUNDS_READY = true;
+const VOICE_FILE = window.MG_VOICE || {};
+let SOUNDS_LOADING = null;
+function loadSounds(){
+  return SOUNDS_LOADING || (SOUNDS_LOADING = (async () => {
+    const load = async (key, url) => { try{ SOUNDBUF[key] = await decodeBlob(dataURLToBlob(url)); }catch(e){} };
+    const sounds = VOICE_FILE.sounds || {}, words = VOICE_FILE.words || {};
+    await Promise.all(Object.keys(sounds).map(k => load(k, sounds[k])));
+    SOUNDS_READY = true;                              // the letter sounds are enough to start a game
+    (async () => { for(const w of Object.keys(words)) await load('w:' + w, words[w]); })();   // the words follow, one at a time
+  })());
 }
 /* ---------- Playing a speech sound ----------
    iPhone/iPad: sounds made with Web Audio are silenced by the ring/silent switch, and Web Audio can be
@@ -1652,6 +1637,8 @@ const USE_EL = IS_IOS || !!window.MG_FORCE_AUDIO_ELEMENT;
 const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQAAAAA=';
 let SOUND_EL = null, soundElReady = false;
 const WAV_URL = {};
+let SOUND_STOP = null;        // stops the sound that is playing now
+function stopSound(){ const f = SOUND_STOP; SOUND_STOP = null; if(f) try{ f(); }catch(e){} }
 function unlockAudio(){
   try{ if(navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; }catch(e){}
   try{ const c = ac(); if(c && c.state !== 'running') c.resume().catch(()=>{}); }catch(e){}
@@ -1680,10 +1667,12 @@ function playSoundWebAudio(k){
   return new Promise(res => {
     const c = ac(), b = SOUNDBUF[k];
     if(!c || !b) return res();
-    let done = false; const fin = () => { if(!done){ done = true; res(); } };
+    let done = false, src = null; const fin = () => { if(!done){ done = true; res(); } };
     setTimeout(fin, b.duration * 1000 + 600);
+    SOUND_STOP = () => { fin(); try{ if(src) src.stop(); }catch(e){} };
     const go = () => {
-      try{ const src = c.createBufferSource(); src.buffer = b; src.connect(c.destination); src.onended = fin; src.start(); }catch(e){ fin(); }
+      if(done) return;
+      try{ src = c.createBufferSource(); src.buffer = b; src.connect(c.destination); src.onended = fin; src.start(); }catch(e){ fin(); }
     };
     if(c.state !== 'running') c.resume().then(go, go); else go();
   });
@@ -1698,6 +1687,7 @@ function playSound(k){
     const url = wavURL(k); if(!url) return res();
     SOUND_EL.onended = fin; SOUND_EL.onerror = () => { done || playSoundWebAudio(k).then(fin); };
     setTimeout(fin, b.duration * 1000 + 800);
+    SOUND_STOP = () => { const live = !done; fin(); if(live) try{ SOUND_EL.pause(); }catch(e){} };
     try{
       SOUND_EL.src = url; SOUND_EL.currentTime = 0;
       const pr = SOUND_EL.play();
@@ -1705,63 +1695,7 @@ function playSound(k){
     }catch(e){ playSoundWebAudio(k).then(fin); }
   });
 }
-const recCount = () => PHONEMES.filter(p => SOUNDBUF[p[0]]).length;
 const usableWords = () => PWORDS.filter(w => w[2].every(p => SOUNDBUF[p]));
-
-/* ---------- Recording studio (grown-ups) ---------- */
-let recording = false;
-function openStudio(){
-  ['modal','manage','needVoice','editor'].forEach(id => $(id).classList.remove('on'));
-  renderStudio(); $('studio').classList.add('on');
-}
-function renderStudio(){
-  $('studioCount').textContent = EMBEDDED
-    ? `${recCount()} of ${PHONEMES.length} sounds built in (recorded on your computer). Recording isn't available inside the Claude app.`
-    : `${recCount()} of ${PHONEMES.length} sounds recorded.`;
-  $('studioList').innerHTML = PHONEMES.map(([k, label, ex]) => `
-    <div class="row" data-k="${k}">
-      <div><b style="font-size:18px">/${label}/</b> <span style="color:#7B8794">as in <i>${ex}</i></span></div>
-      <div style="display:flex;gap:8px;align-items:center;flex:none">
-        <span style="width:22px">${SOUNDBUF[k] ? '✅' : ''}</span>
-        <button class="btn" data-act="play" ${SOUNDBUF[k] ? '' : 'disabled style="opacity:.4"'}>▶️ Play</button>
-        ${EMBEDDED ? '' : `<button class="btn pri" data-act="rec">🎙️ ${SOUNDBUF[k] ? 'Redo' : 'Record'}</button>`}
-      </div>
-    </div>`).join('');
-}
-function studioMsg(text, bad){ const m = $('studioMsg'); m.textContent = text; m.style.color = bad ? '#8A2E2E' : '#46525E'; }
-async function recordPhoneme(k, btn){
-  if(recording) return;
-  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined'){
-    studioMsg("This browser can't use the microphone here. Try opening the game in Chrome or Edge.", true); return;
-  }
-  recording = true; ac();
-  let stream;
-  try{
-    stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:true, autoGainControl:true}});
-  }catch(e){
-    recording = false;
-    studioMsg("The microphone wasn't allowed. Click the camera/microphone icon in the address bar, allow the microphone, then try again.", true);
-    return;
-  }
-  try{
-    const rec = new MediaRecorder(stream), chunks = [];
-    rec.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
-    const stopped = new Promise(r => rec.onstop = r);
-    btn.textContent = '🔴 Say it now…'; btn.classList.add('warn'); btn.classList.remove('pri');
-    studioMsg('Recording… say the sound once.');
-    rec.start(); await wait(1700); rec.stop(); await stopped;
-    const blob = new Blob(chunks, {type: rec.mimeType || 'audio/webm'});
-    const buf = trimBuffer(await decodeBlob(blob));
-    if(!buf){ studioMsg("I didn't hear anything. Move closer to the microphone and try again.", true); }
-    else{
-      SOUNDBUF[k] = buf;
-      try{ await idbPut(k, blob); studioMsg('Got it! Listen back with ▶️ Play, or tap Redo.'); store.savedAt = Date.now(); saveLocalOnly(); scheduleFileWrite(); }
-      catch(e){ SOUNDS_SAVE_OK = false; studioMsg("Recorded, but this browser couldn't save it for next time. Try Chrome or Edge.", true); }
-      playSound(k);
-    }
-  }catch(e){ studioMsg('Something went wrong with that recording. Please try again.', true); }
-  finally{ stream.getTracks().forEach(tr => tr.stop()); recording = false; renderStudio(); }
-}
 
 /* =====================================================================
    ROBOT TALK — blending. The robot says the separate sounds
@@ -1891,7 +1825,7 @@ IMPL.boxes = {
 
 /* =====================================================================
    LETTER GAMES — connect sounds to letters (orthographic processing).
-   Both use the grown-up's recorded speech sounds.
+   Both use the recorded letter sounds.
    Letters are shown in Andika, a font designed for beginning readers
    (simple "a" and "g", clearly different b/d/p/q).
    ===================================================================== */
@@ -2040,20 +1974,28 @@ const BUILD_WORDS = [
   ["bat","🦇",["b","a","t"]],["rat","🐀",["r","a","t"]],["bug","🐛",["b","u","g"]],
   ["pan","🍳",["p","a","n"]],["pen","🖊️",["p","e","n"]],["ten","🔟",["t","e","n"]],["pin","📌",["p","i","n"]],
   ["bag","👜",["b","a","g"]],["mug","☕",["m","u","g"]],["cup","🥤",["c","u","p"]],["ram","🐏",["r","a","m"]],
+  ["hen","🐔",["h","e","n"]],["can","🥫",["c","a","n"]],["cap","🧢",["c","a","p"]],["nut","🥜",["n","u","t"]],
+  ["net","🥅",["n","e","t"]],["leg","🦵",["l","e","g"]],["man","👨",["m","a","n"]],["hug","🤗",["h","u","g"]],["sad","😢",["s","a","d"]],
+  ["mad","😠",["m","a","d"]],["ant","🐜",["a","n","t"]],["run","🏃",["r","u","n"]],["hot","🥵",["h","o","t"]],["bin","🗑️",["b","i","n"]],
+  ["van","🚐",["v","a","n"]],["cut","✂️",["c","u","t"]],["fog","🌫️",["f","o","g"]],["tap","🚰",["t","a","p"]],["web","🕸️",["w","e","b"]],
+  ["gas","⛽",["g","a","s"]],
   // two letters, one sound
   ["fish","🐟",["f","i","sh"]],["ship","🚢",["sh","i","p"]],["moon","🌙",["m","oo","n"]],["sheep","🐑",["sh","ee","p"]],["bee","🐝",["b","ee"]],
   ["dish","🍽️",["d","i","sh"]],["boot","👢",["b","oo","t"]],["tree","🌳",["t","r","ee"]],
+  ["bath","🛁",["b","a","th"]],["cash","💵",["c","a","sh"]],["seed","🌱",["s","ee","d"]],["tooth","🦷",["t","oo","th"]],["three","3️⃣",["th","r","ee"]],
   // 4 sounds
   ["frog","🐸",["f","r","o","g"]],["crab","🦀",["c","r","a","b"]],["drum","🥁",["d","r","u","m"]],["spoon","🥄",["s","p","oo","n"]],
   ["tent","⛺",["t","e","n","t"]],["sled","🛷",["s","l","e","d"]],["hand","✋",["h","a","n","d"]],["milk","🥛",["m","i","l","k"]],
   ["stop","🛑",["s","t","o","p"]],["flag","🚩",["f","l","a","g"]],["clap","👏",["c","l","a","p"]],["lips","👄",["l","i","p","s"]],
   ["gift","🎁",["g","i","f","t"]],["fist","✊",["f","i","s","t"]],["broom","🧹",["b","r","oo","m"]],
+  ["swim","🏊",["s","w","i","m"]],["sleep","😴",["s","l","ee","p"]],["mask","😷",["m","a","s","k"]],
   // 5 sounds
-  ["shrimp","🦐",["sh","r","i","m","p"]],
+  ["shrimp","🦐",["sh","r","i","m","p"]],["pants","👖",["p","a","n","t","s"]],
   // "ck", "ll", "ss" at the end: two letters, one sound
   ["duck","🦆",["d","u","ck"]],["sock","🧦",["s","o","ck"]],["truck","🚚",["t","r","u","ck"]],
   ["lock","🔒",["l","o","ck"]],["clock","🕐",["c","l","o","ck"]],["brick","🧱",["b","r","i","ck"]],
   ["bell","🔔",["b","e","ll"]],["shell","🐚",["sh","e","ll"]],["kiss","💋",["k","i","ss"]],["dress","👗",["d","r","e","ss"]],
+  ["sick","🤒",["s","i","ck"]],["chick","🐥",["ch","i","ck"]],["check","✅",["ch","e","ck"]],
 ];
 const GRAPHEME_SOUND = {c:'k', k:'k', ck:'k', ll:'l', ss:'s'};
 const soundOf = g => GRAPHEME_SOUND[g] || g;
@@ -2136,16 +2078,269 @@ async function tapBuild(g, el){
   }catch(e){}
 }
 
-/* ---------- wiring for the studio ---------- */
-$('openStudio').addEventListener('click', openStudio);
-$('closeStudio').addEventListener('click', () => { $('studio').classList.remove('on'); if(P) renderHome(); });
-holdToOpen($('nvStudio'), openStudio);
-$('studioList').addEventListener('click', e => {
-  const btn = e.target.closest('button'); if(!btn) return;
-  const k = btn.closest('.row').dataset.k;
-  if(btn.dataset.act === 'play'){ ac(); playSound(k); }
-  else recordPhoneme(k, btn);
-});
+/* =====================================================================
+   SPELL AND READ + LETTER SWAP — spelling first, then reading.
+   Many children who find reading hard can spell a word (sounds to letters)
+   more easily than they can read it back (letters to sounds). These two
+   games start with the spelling and finish with the reading:
+     Spell and Read: hear a word, put its letters in the boxes. Each letter
+       says its sound, then the letters slide together and the word is
+       blended aloud. Then the child picks the picture of the word they made.
+     Letter Swap: a word is already built (cat). The child changes one
+       letter to make a new word (hat), then picks the new picture.
+   The game can't hear the child, so every check is a tap. A letter can go
+   in any box: if the word comes out different, the game blends what was
+   made aloud, so the child hears the difference, and then shows the word.
+   ===================================================================== */
+const sameParts = (a, b) => a.length === b.length && a.every((g, i) => g === b[i]);
+// Word pairs that differ by exactly one box: [from, to, position]
+function swapPairs(pool){
+  const out = [];
+  for(const a of pool) for(const b of pool){
+    if(a === b || a[2].length !== b[2].length) continue;
+    const diff = a[2].map((g, i) => g === b[2][i] ? -1 : i).filter(i => i >= 0);
+    // the new letter must not already be in the word, so there is only one tile it could be
+    if(diff.length === 1 && soundOf(a[2][diff[0]]) !== soundOf(b[2][diff[0]]) && !a[2].includes(b[2][diff[0]])) out.push([a, b, diff[0]]);
+  }
+  return out;
+}
+function swapLevelOK(p, lvl){
+  const [a, b, pos] = p, n = a[2].length, plain = w => w[2].every(g => g.length === 1);
+  if(lvl === 1) return n === 3 && pos === 0 && plain(a) && plain(b);           // first letter, and the box is chosen for them
+  if(lvl === 2) return n === 3 && pos !== 1 && plain(a) && plain(b);           // first or last letter
+  if(lvl === 3) return n === 3 && plain(a) && plain(b);                        // the middle (vowel) too
+  return true;                                                                 // two-letter sounds and longer words
+}
+const swapUsable = () => swapPairs(buildUsable());
+
+function wordBoxEls(){ const row = document.querySelector('.sboxes'); return row ? [...row.children] : []; }
+function renderWordBoxes(parts, sel){
+  wordBoxEls().forEach((bx, i) => {
+    const g = parts[i];
+    bx.textContent = g || ''; bx.classList.toggle('letter', !!g); bx.classList.toggle('sel', i === sel);
+  });
+}
+/* Say each box's sound in turn, lighting the box as it speaks. */
+async function blendBoxes(parts, t){
+  const els = wordBoxEls();
+  for(let i = 0; i < parts.length; i++){
+    if(i) await pause(260, t);
+    if(els[i]) els[i].classList.add('lit');
+    await playSound(soundOf(parts[i]));
+    if(els[i]) els[i].classList.remove('lit');
+    if(t !== token) throw 'cancel';
+  }
+}
+/* The letters slide together into one word, and the word is said. */
+async function joinWord(word, t){
+  const row = document.querySelector('.sboxes'); if(row) row.classList.add('joined');
+  await pause(450, t);
+  await speak(word, t);
+}
+/* Wrong letter tiles for the tray: far-apart letters at the easy levels, look-alikes and sound-alikes from level 3. */
+function extraTiles(wanted, inWord, lvl, n){
+  const have = new Set([...wanted, ...inWord]), letters = inWord.join('') + wanted.join(''), extra = [];
+  const ok = c => !have.has(c) && !extra.includes(c) && !letters.includes(c);
+  if(lvl >= 3) for(const g of shuffle(wanted)) for(const c of (LETTER_CONFUSE[g] || [])){ if(extra.length < n && ok(c)) extra.push(c); }
+  const alike = new Set(lvl >= 3 ? [] : wanted.flatMap(g => LETTER_CONFUSE[g] || []));
+  for(const c of shuffle(ALL_LETTERS)){ if(extra.length >= n) break; if(ok(c) && !alike.has(c)) extra.push(c); }
+  return extra;
+}
+
+/* ---------- The reading step, shared by both games ----------
+   The word stays on the screen and pictures come up underneath: "Which one did you make?"
+   Tapping a box says that letter's sound again, as a hint. */
+async function readStep(t){
+  const q = R.q, lvl = R.span, n = ({1:2, 2:3, 3:3, 4:4})[lvl] || 3;
+  const others = shuffle(buildUsable().filter(w => w[0] !== q.target[0] && !(q.from && w[0] === q.from[0])));
+  const near = w => w[2].length === q.target[2].length && w[2].filter((g, i) => g !== q.target[2][i]).length === 1;
+  // easy levels: pictures whose words look very different. Higher levels: words one letter away, or with the same first letter.
+  if(lvl >= 3) others.sort((a, b) => (near(b) * 2 + (b[2][0] === q.target[2][0])) - (near(a) * 2 + (a[2][0] === q.target[2][0])));
+  else others.sort((a, b) => (a[2][0] === q.target[2][0]) - (b[2][0] === q.target[2][0]));
+  const dist = others.slice(0, n - 1);
+  if(q.from) dist[dist.length - 1] = q.from;        // Letter Swap: the old word is always one of the pictures
+  q.opts = shuffle([q.target, ...dist]); q.phase = 'read';
+
+  const st = document.querySelector('#board .stage'); if(st) st.style.display = 'none';
+  const tray = document.querySelector('#board .ltray'); if(tray) tray.remove();
+  const grid = document.createElement('div'); grid.className = 'choices';
+  grid.style.gridTemplateColumns = `repeat(${q.opts.length},1fr)`;
+  grid.style.width = `min(92vw, ${q.opts.length * 140}px)`;
+  q.opts.forEach(([w, e]) => {
+    const c = document.createElement('button'); c.className = 'choice'; c.dataset.w = w; c.textContent = e; c.setAttribute('aria-label', 'picture');
+    c.addEventListener('pointerdown', ev => { ev.preventDefault(); tapReadPic(w, c); });
+    grid.appendChild(c);
+  });
+  const boxes = document.querySelector('#board .sboxes');
+  boxes.parentNode.insertBefore(grid, boxes.nextSibling);
+  await pause(250, t);
+  await speak('Which one did you make?', t);
+  setStatus('turn'); lock(false);
+}
+function tapReadPic(w, el){
+  if(!R || R.locked || !R.q || R.q.phase !== 'read') return;
+  if(w === R.q.target[0]){ el.classList.add('hint'); R.winWord = w; win(); } else lose();
+}
+async function readAnswer(t){
+  const el = choiceEl(R.q.target[0]);
+  document.querySelectorAll('.choice').forEach(c => c.classList.add('used'));
+  const row = document.querySelector('.sboxes'); if(row) row.classList.remove('joined');
+  await pause(300, t);
+  await blendBoxes(R.q.target[2], t); await pause(200, t);
+  if(el){ el.classList.remove('used'); el.classList.add('hint'); }
+  await joinWord(R.q.target[0], t);
+}
+/* 👂 says the word while spelling; while reading it only sounds out the letters, so the reading is still the child's. */
+function wordReplayRow(fn){
+  return replayRow(() => R.q.phase === 'read' ? blendBoxes(R.q.target[2], token) : fn(token));
+}
+
+/* ---------- Spell and Read ---------- */
+IMPL.spell = {
+  async round(t){
+    const lvl = R.span, pool = buildUsable();
+    let cand = pool.filter(w => buildLevelOK(w, lvl));
+    if(!cand.length) cand = pool;
+    const target = freshPick(cand, w => w[0]);
+    const parts = target[2];
+    R.q = {target, phase:'spell', placed:[], tiles:[], tray:shuffle([...parts, ...extraTiles(parts, parts, lvl, ({1:2, 2:3, 3:3, 4:4})[lvl])])};
+
+    const b = $('board'); b.innerHTML = '';
+    const wrap = document.createElement('div'); wrap.className = 'drumWrap';
+    let boxes = ''; for(let i = 0; i < parts.length; i++) boxes += '<div class="sbox"></div>';
+    wrap.innerHTML = `<div class="stage small"><span class="a">🔈</span></div><div class="sboxes">${boxes}</div>`;
+    const tray = document.createElement('div'); tray.className = 'ltray';
+    R.q.tray.forEach(g => {
+      const tile = letterTile(g);
+      tile.addEventListener('pointerdown', ev => { ev.preventDefault(); tapSpell(g, tile); });
+      tray.appendChild(tile);
+    });
+    wrap.appendChild(tray);
+    wrap.appendChild(wordReplayRow(tt => speak(target[0], tt)));
+    b.appendChild(wrap);
+    wordBoxEls().forEach((bx, i) => bx.addEventListener('pointerdown', ev => { ev.preventDefault(); tapSpellBox(i); }));
+    setStatus('listen'); await pause(200, t);
+    if(R.round === 1){ await speak('Listen to the word. Tap its letters. Then find its picture.', t); await pause(250, t); }
+    await speak(target[0], t);
+    setStatus('turn'); lock(false);
+  },
+  async answer(t){
+    if(R.q.phase === 'read'){ await readAnswer(t); return; }
+    const parts = R.q.target[2];
+    R.q.placed = []; renderWordBoxes([]);
+    document.querySelectorAll('.ltile').forEach(x => { x.classList.remove('used'); x.classList.add('dim'); });
+    await speak(R.q.target[0], t); await pause(200, t);
+    for(let i = 0; i < parts.length; i++){
+      const el = ltileEl(parts[i]); if(el){ el.classList.remove('dim'); el.classList.add('used'); }
+      R.q.placed.push(parts[i]); renderWordBoxes(R.q.placed);
+      await playSound(soundOf(parts[i])); await pause(300, t);
+    }
+    await joinWord(R.q.target[0], t);
+  }
+};
+async function tapSpell(g, el){
+  if(!R || R.locked || R.q.phase !== 'spell' || el.classList.contains('used')) return;
+  const q = R.q, t = token;
+  el.classList.add('used'); q.placed.push(g); q.tiles.push(el); renderWordBoxes(q.placed);
+  if(q.placed.length < q.target[2].length){ playSound(soundOf(g)); return; }
+  lock(true);
+  try{
+    await playSound(soundOf(g)); await pause(350, t);
+    await blendBoxes(q.placed, t);                   // blend what the child made, right or not
+    if(!sameParts(q.placed, q.target[2])){ await pause(200, t); lose(); return; }
+    await joinWord(q.target[0], t);
+    await readStep(t);
+  }catch(e){}
+}
+/* Tapping a filled box: while spelling it takes that letter (and any after it) back out; while reading it says the sound. */
+function tapSpellBox(i){
+  if(!R || R.locked) return;
+  const q = R.q;
+  if(q.phase === 'read'){ playSound(soundOf(q.target[2][i])); return; }
+  if(i >= q.placed.length) return;
+  q.tiles.splice(i).forEach(el => el.classList.remove('used'));
+  q.placed.splice(i); renderWordBoxes(q.placed);
+}
+
+/* ---------- Letter Swap ---------- */
+async function saySwapPrompt(q, t){
+  await speak(q.from[0], t); await pause(150, t);
+  await speak('Change one letter to make', t); await pause(100, t);
+  await speak(q.target[0], t);
+}
+IMPL.swap = {
+  async round(t){
+    const lvl = R.span, pool = swapUsable();
+    let cand = pool.filter(p => swapLevelOK(p, lvl));
+    if(!cand.length) cand = pool;
+    const [from, target, pos] = freshPick(cand, p => p[0][0] + '>' + p[1][0]);
+    const want = target[2][pos];
+    R.q = {from, target, pos, phase:'spell', sel: lvl === 1 ? pos : -1, made: from[2].slice(),
+           tray:shuffle([want, ...extraTiles([want], from[2], lvl, ({1:2, 2:3, 3:3, 4:4})[lvl])])};
+
+    const b = $('board'); b.innerHTML = '';
+    const wrap = document.createElement('div'); wrap.className = 'drumWrap';
+    let boxes = ''; for(let i = 0; i < from[2].length; i++) boxes += '<div class="sbox"></div>';
+    wrap.innerHTML = `<div class="stage small"><span class="a">${from[1]}</span></div><div class="sboxes">${boxes}</div>`;
+    const tray = document.createElement('div'); tray.className = 'ltray';
+    R.q.tray.forEach(g => {
+      const tile = letterTile(g);
+      tile.addEventListener('pointerdown', ev => { ev.preventDefault(); tapSwapTile(g, tile); });
+      tray.appendChild(tile);
+    });
+    wrap.appendChild(tray);
+    wrap.appendChild(wordReplayRow(tt => saySwapPrompt(R.q, tt)));
+    b.appendChild(wrap);
+    wordBoxEls().forEach((bx, i) => bx.addEventListener('pointerdown', ev => { ev.preventDefault(); tapSwapBox(i); }));
+    renderWordBoxes(R.q.made, R.q.sel);
+    setStatus('listen'); await pause(200, t);
+    if(R.round === 1){
+      await speak(lvl === 1 ? 'This word is' : 'Tap the letter to change. Then tap the new letter. This word is', t); await pause(150, t);
+    }
+    await saySwapPrompt(R.q, t);
+    setStatus('turn'); lock(false);
+  },
+  async answer(t){
+    if(R.q.phase === 'read'){ await readAnswer(t); return; }
+    const q = R.q;
+    document.querySelectorAll('.ltile').forEach(x => { x.classList.remove('used'); x.classList.add('dim'); });
+    q.made = q.from[2].slice(); renderWordBoxes(q.made, q.pos);
+    await speak(q.from[0], t); await pause(500, t);
+    const el = ltileEl(q.target[2][q.pos]); if(el){ el.classList.remove('dim'); el.classList.add('right'); }
+    q.made[q.pos] = q.target[2][q.pos]; renderWordBoxes(q.made, -1);
+    const st = document.querySelector('#board .stage .a'); if(st) st.textContent = q.target[1];
+    await pause(300, t);
+    await blendBoxes(q.made, t); await pause(200, t);
+    await joinWord(q.target[0], t);
+  }
+};
+/* Tapping a box picks the letter to change (and says its sound); while reading it says the sound as a hint. */
+function tapSwapBox(i){
+  if(!R || R.locked) return;
+  const q = R.q;
+  if(q.phase === 'read'){ playSound(soundOf(q.target[2][i])); return; }
+  q.sel = i; renderWordBoxes(q.made, q.sel); playSound(soundOf(q.made[i]));
+}
+async function tapSwapTile(g, el){
+  if(!R || R.locked || R.q.phase !== 'spell') return;
+  const q = R.q, t = token;
+  if(q.sel < 0){                                    // no box chosen yet: show where to tap first
+    const row = document.querySelector('.sboxes');
+    if(row){ row.classList.remove('nudge'); void row.offsetWidth; row.classList.add('nudge'); }
+    say('First tap the letter you want to change.'); return;
+  }
+  lock(true);
+  el.classList.add('used'); q.made[q.sel] = g; q.sel = -1; renderWordBoxes(q.made, -1);
+  try{
+    await playSound(soundOf(g)); await pause(350, t);
+    await blendBoxes(q.made, t);                     // blend what the child made, right or not
+    if(!sameParts(q.made, q.target[2])){ await pause(200, t); lose(); return; }
+    const st = document.querySelector('#board .stage'); if(st) st.style.display = 'none';
+    await joinWord(q.target[0], t);
+    await readStep(t);
+  }catch(e){}
+}
+
 const SOUNDS_PROMISE = loadSounds();
 
 $('nvHome').addEventListener('click', () => { $('needVoice').classList.remove('on'); });
@@ -2265,7 +2460,7 @@ const CUR = {
 const GROUPS = [
   {id:'easy',   cur:'stars',  world:'garden', games:['fire','parade','rhyme']},
   {id:'medium', cur:'shells', world:'ocean',  games:['bunny','drum','train']},
-  {id:'hard',   cur:'gems',   world:'space',  games:['robot','boxes','letters','build']},
+  {id:'hard',   cur:'gems',   world:'space',  games:['robot','boxes','letters','build','spell','swap']},
 ];
 const groupOf = g => GROUPS.find(x => x.games.includes(g)) || GROUPS[0];
 const groupForWorld = w => GROUPS.find(x => x.world === w) || GROUPS[0];
@@ -2889,6 +3084,7 @@ function renderLanterns(){
     }
   }
   $('lanternRows').innerHTML = h;
+  const all = GROUPS.every(groupOpen), ob = $('openAllBtn'); ob.disabled = all; ob.textContent = all ? 'All games are open' : 'Open all games for this player';
 }
 $('lanternRows').addEventListener('click', e => {
   const b = e.target.closest('button[data-act]'); if(!b || !P) return;
@@ -2902,6 +3098,12 @@ $('lanternRows').addEventListener('click', e => {
     if(!o.glow && P.glowed) delete P.glowed[g];   // unmarking lets the normal rule decide again
   }
   checkUnlocks(); save(); renderLanterns();
+});
+$('openAllBtn').addEventListener('click', () => {
+  if(!P) return;
+  if(!P.opened || typeof P.opened !== 'object') P.opened = {};
+  for(const gr of GROUPS.slice(1)) if(!P.opened[gr.id]){ P.opened[gr.id] = true; queueStory('open-' + gr.world); }
+  save(); renderLanterns(); renderHome();
 });
 
 /* ================= Grown-ups panel ================= */
@@ -3028,7 +3230,7 @@ $('resetBtn').addEventListener('click', e => {
 
 /* ================= Start ================= */
 /* =====================================================================
-   SAVE FILE — keeps players, progress, settings and recorded sounds in a
+   SAVE FILE — keeps players, progress and settings in a
    JSON file the grown-up chooses (e.g. memory-garden-data.json next to
    memory-garden.html), so the data can travel with the game.
    Chrome/Edge: the file is kept up to date automatically (File System
@@ -3039,22 +3241,33 @@ const FS_OK = typeof window.showSaveFilePicker === 'function' && typeof window.s
 const SAVE_TYPES = [{description:'Memory Garden save file', accept:{'application/json':['.json']}}];
 let fileHandle = null, fileStatus = 'none', lastFileWrite = 0, fileTimer = null, fileWriting = false, fileDirty = false;
 
+// A small browser database that remembers which save file was chosen.
+function idb(){
+  return new Promise((res, rej) => {
+    try{
+      const r = indexedDB.open('memoryGarden.audio', 2);     // the name is from an older version; kept so the chosen file isn't forgotten
+      r.onupgradeneeded = () => {
+        const db = r.result;
+        if(!db.objectStoreNames.contains('sounds')) db.createObjectStore('sounds');
+        if(!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+      };
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    }catch(e){ rej(e); }
+  });
+}
 async function metaGet(k){ const db = await idb(); return new Promise((res, rej) => { const rq = db.transaction('meta').objectStore('meta').get(k); rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); }); }
 async function metaPut(k, v){ const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction('meta','readwrite'); tx.objectStore('meta').put(v, k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
 async function metaDel(k){ const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction('meta','readwrite'); tx.objectStore('meta').delete(k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
 
-function blobToDataURL(blob){ return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(blob); }); }
 function dataURLToBlob(url){
-  const [head, b64] = url.split(','), type = (head.match(/data:([^;]+)/) || [])[1] || 'audio/webm';
+  const [head, b64] = url.split(','), type = (head.match(/data:([^;]+)/) || [])[1] || 'audio/mpeg';
   const bin = atob(b64), arr = new Uint8Array(bin.length);
   for(let i=0;i<bin.length;i++) arr[i] = bin.charCodeAt(i);
   return new Blob([arr], {type});
 }
 
 async function buildSaveData(){
-  const sounds = {};
-  try{ const all = await idbAll(); for(const k in all) sounds[k] = await blobToDataURL(all[k]); }catch(e){}
-  return JSON.stringify({app:'memory-garden', format:1, savedAt:store.savedAt || Date.now(), store, sounds});
+  return JSON.stringify({app:'memory-garden', format:1, savedAt:store.savedAt || Date.now(), store});
 }
 function parseSaveData(text){
   let d = null; try{ d = JSON.parse(text); }catch(e){}
@@ -3063,18 +3276,7 @@ function parseSaveData(text){
 async function applySaveData(d){
   token++; R = null; P = null;
   store = migrate(d.store); store.savedAt = d.savedAt || Date.now(); saveLocalOnly();
-  if(d.sounds && typeof d.sounds === 'object'){
-    for(const k of Object.keys(SOUNDBUF)) delete SOUNDBUF[k];
-    try{ const old = await idbAll(); for(const k in old) if(!(k in d.sounds)) await idbDel(k); }catch(e){}
-    for(const k in d.sounds){
-      try{
-        const blob = dataURLToBlob(d.sounds[k]);
-        try{ await idbPut(k, blob); }catch(e){}
-        const b = trimBuffer(await decodeBlob(blob)); if(b) SOUNDBUF[k] = b;
-      }catch(e){}
-    }
-  }
-  ['modal','manage','editor','studio','needVoice','savefile'].forEach(id => $(id).classList.remove('on'));
+  ['modal','manage','editor','needVoice','savefile'].forEach(id => $(id).classList.remove('on'));
   renderPlayers(); show('players');
 }
 
@@ -3217,8 +3419,7 @@ holdToOpen($('reconnectBtn'), reconnectFile);
 
 if(EMBEDDED){
   ['openSave1','openSave2'].forEach(id => $(id).style.display = 'none');
-  $('openStudio').textContent = '🔈 Speech sounds';
-  document.querySelectorAll('#studio ul').forEach(u => u.style.display = 'none');
+  $('creditFiles').style.display = 'none';      // the license files aren't beside this copy
 }
 
 renderPlayers();
